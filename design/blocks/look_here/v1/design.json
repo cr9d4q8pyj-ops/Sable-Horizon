@@ -1,0 +1,20 @@
+{
+  "name": "看这里",
+  "id": "sablehorizon:look_here",
+  "type": "code-native block JSON geometry",
+  "preview": "Orthographic geometry/material-color diagram from actual model JSON; not a Minecraft screenshot",
+  "parts": [
+    "base",
+    "post",
+    "pivot",
+    "shaft",
+    "head_wide",
+    "head_mid",
+    "head_tip",
+    "head_point",
+    "tail"
+  ],
+  "front": "cyan north arrow tip",
+  "tail": "red vane",
+  "behavior": "local forward defines cruise yaw toward destination; fixed vane, not wind animation"
+}

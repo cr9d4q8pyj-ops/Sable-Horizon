@@ -1,0 +1,25 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "simulated"
+    }
+  ],
+  "type": "minecraft:crafting_shapeless",
+  "category": "redstone",
+  "ingredients": [
+    {
+      "item": "create:track_station"
+    },
+    {
+      "item": "create:electron_tube"
+    },
+    {
+      "item": "sablehorizon:navigation_schedule"
+    }
+  ],
+  "result": {
+    "id": "sablehorizon:vehicle_station",
+    "count": 1
+  }
+}

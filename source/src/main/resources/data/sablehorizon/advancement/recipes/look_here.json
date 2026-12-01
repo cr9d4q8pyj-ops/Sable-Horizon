@@ -1,0 +1,11 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_base": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": { "items": [{ "items": ["create:brass_hand"] }] }
+    }
+  },
+  "requirements": [["has_base"]],
+  "rewards": { "recipes": ["sablehorizon:look_here"] }
+}

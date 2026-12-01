@@ -1,0 +1,75 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.148'
+}
+version = mod_version
+group = 'com.vicoleagues.sablehorizon'
+base.archivesName = 'sablehorizon-1.21.1'
+layout.buildDirectory = file('../artifacts/build')
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(21)
+    withSourcesJar()
+}
+repositories { mavenCentral() }
+sourceSets.main.java.srcDir 'src/gametest/java'
+sourceSets.main.resources.srcDir 'src/gametest/resources'
+neoForge {
+    version = neo_version
+    runs {
+        server {
+            server()
+            gameDirectory = file('../runtime/server')
+            programArgument '--nogui'
+            jvmArgument '-Dsablehorizon.selftest=' + providers.gradleProperty('selftest').getOrElse('false')
+            jvmArgument '-Dsablehorizon.disableMixins=' + providers.gradleProperty('disableMixins').getOrElse('false')
+        }
+        client {
+            client()
+            gameDirectory = file('../runtime/client')
+        }
+        gameTestServer {
+            type = 'gameTestServer'
+            gameDirectory = file('../runtime/gametest')
+            systemProperty 'neoforge.enabledGameTestNamespaces', 'sablehorizon'
+            jvmArgument '-Dsablehorizon.testTicks=' + providers.gradleProperty('testTicks').getOrElse('6000')
+            jvmArgument '-Dsablehorizon.disableMixins=' + providers.gradleProperty('disableMixins').getOrElse('false')
+            jvmArgument '-Dsablehorizon.railTests=' + providers.gradleProperty('railTests').getOrElse('true')
+            jvmArgument '-Dsablehorizon.railTestTicks=' + providers.gradleProperty('railTestTicks').getOrElse('600')
+        }
+    }
+    mods { sablehorizon { sourceSet sourceSets.main } }
+}
+dependencies {
+    implementation files('../dependencies/mods/sable-neoforge-1.21.1-2.0.6.jar')
+    implementation files('../dependencies/mods/create-1.21.1-6.0.10.jar')
+    compileOnly fileTree('../dependencies/compile') { include '*.jar' }
+    compileOnly files('../dependencies/mods/simurail-0.1.4+mc1.21.1.jar')
+    compileOnly files('../dependencies/mods/create_flight_control-neoforge-0.6.2.jar')
+    if (providers.gradleProperty('withFlightControl').isPresent()) {
+        runtimeOnly files('../dependencies/mods/create_flight_control-neoforge-0.6.2.jar', '../dependencies/mods/create-aeronautics-bundled-1.21.1-1.3.3.jar')
+    }
+    if (!providers.gradleProperty('withoutRails').isPresent()) {
+        runtimeOnly files('../dependencies/mods/simurail-0.1.4+mc1.21.1.jar')
+        if (!providers.gradleProperty('withFlightControl').isPresent()) {
+            runtimeOnly files('../dependencies/mods/simulated-neoforge-1.21.1-1.3.1.jar')
+        }
+    }
+}
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 21
+    options.compilerArgs += ['-proc:none']
+}
+processResources {
+    inputs.property 'mod_version', project.version
+    filesMatching('META-INF/neoforge.mods.toml') { expand mod_version: project.version }
+}
+tasks.register('dist', Copy) {
+    dependsOn jar, sourcesJar
+    from tasks.jar, tasks.sourcesJar
+    into '../artifacts/dist'
+}
+tasks.named('jar', Jar) {
+    exclude 'com/vicoleagues/sablehorizon/gametest/**'
+    exclude 'data/sablehorizon/structure/empty.nbt'
+}

@@ -1,0 +1,19 @@
+{
+  "name": "导航时刻表",
+  "id": "navigation_schedule",
+  "date": "2026-11-30",
+  "generation_mode": "built-in image_gen",
+  "reference": "Create 列车时刻表物品",
+  "status": "物品图标美术设计稿，尚未注册到游戏或实现界面/执行逻辑。",
+  "appearance": "黄铜纸夹、米色纸张、深色木背板，青色航线与三个金色站点，罗盘、等待条件行与绿色标记。",
+  "proposed_function": "编辑载具站点的访问顺序和等待条件，将计划交给烈焰人驾驶室使用。",
+  "implementation_limits": "导航、停靠、等待条件和界面均为后续功能设计；不表示现有固定线路原型已支持自动导航或 Create 原生车站/信号。",
+  "art_limits": "当前为高分辨率图标设计稿；正式游戏像素贴图需按目标分辨率重新对齐像素网格。",
+  "asset": {
+    "file": "navigation_schedule-v1.png",
+    "width": 1254,
+    "height": 1254,
+    "has_alpha_channel": true,
+    "sha256": "aec795bebff5325b969c6659603b70f6e28c4b7bd45deeb9222975ed4ca6b50c"
+  }
+}

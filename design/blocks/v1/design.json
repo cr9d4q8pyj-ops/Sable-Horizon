@@ -1,0 +1,92 @@
+{
+  "project": "Sable Horizon",
+  "version": "block-design-v1",
+  "date": "2026-11-30",
+  "generation_mode": "built-in image_gen",
+  "status": "外观预览与平面材质草图；尚未制作游戏模型、精确 UV、动画或方块功能。",
+  "style": "Create 风格：深色钢材、黄铜和木材，辅以橙色、绿色与青色状态灯。",
+  "blocks": [
+    {
+      "id": "blaze_cockpit",
+      "name": "烈焰人驾驶室",
+      "reference": "烈焰人驾驶舱与 Create 烈焰人机械风格",
+      "appearance": "开放式钢架驾驶舱，烈焰人、护目镜、方向盘和操纵杆。",
+      "proposed_function": "安装在物理化载具上，管理载具及关联组的持续运行资格，显示接管和保护退出状态。",
+      "limits": "自动驾驶、任意寻路、燃料规则和缩放支持尚未设计实现。"
+    },
+    {
+      "id": "radar_scanner",
+      "name": "雷达扫描仪",
+      "reference": "原版讲台轮廓",
+      "appearance": "斜面绿屏、黄铜旋钮、木质支柱和短铜天线。",
+      "proposed_function": "查看服务器已知载具的距离、位置和 ACTIVE/FROZEN 状态，并选择目标。",
+      "limits": "仅查询已知的内存数据，不读取未加载区块；不提供未知地形或远处实体扫描。"
+    },
+    {
+      "id": "vehicle_station",
+      "name": "载具站点",
+      "reference": "Create 列车站点轮廓",
+      "appearance": "木质控制箱、操纵杆、旗杆与黄色锚形旗帜。",
+      "proposed_function": "登记带名称的载具停靠坐标和朝向，供后续路线与停靠管理使用。",
+      "limits": "自动制动、停靠和装卸尚未实现；地面站点离线登记需独立于方块 tick 保存并在重载时校验。"
+    }
+  ],
+  "texture_layout": "四行四列的16种材质/部件/状态图案是设计构图约定，仍需正式的像素网格和模型 UV 校准。",
+  "next_integration": "制作 Blockbench/JSON 模型，重绘及校准像素贴图和 UV，随后注册方块、物品、lang与服务端逻辑并测试。",
+  "assets": [
+    {
+      "file": "blaze_cockpit-texture-atlas-v1.png",
+      "width": 1254,
+      "height": 1254,
+      "bit_depth": 8,
+      "png_color_type": 6,
+      "has_alpha_channel": true,
+      "sha256": "3b7b8a3dc44d53c9f0850f88287296c299a960a1e08256415c21cc68a5f66322"
+    },
+    {
+      "file": "blaze_cockpit-v1.png",
+      "width": 1254,
+      "height": 1254,
+      "bit_depth": 8,
+      "png_color_type": 6,
+      "has_alpha_channel": true,
+      "sha256": "51560206bf524260ed1766ea5b97919c358af3079694ffa2433ffd0dbf64d0d3"
+    },
+    {
+      "file": "radar_scanner-texture-atlas-v1.png",
+      "width": 1254,
+      "height": 1254,
+      "bit_depth": 8,
+      "png_color_type": 6,
+      "has_alpha_channel": true,
+      "sha256": "1c90edc1638c17f844974a827a944483c85370162bdf80d051e8e725f20b655d"
+    },
+    {
+      "file": "radar_scanner-v1.png",
+      "width": 1254,
+      "height": 1254,
+      "bit_depth": 8,
+      "png_color_type": 6,
+      "has_alpha_channel": true,
+      "sha256": "436d822d4ebf3083772bf33e651cfc5b0fd27496530451891be91279bb4e94fd"
+    },
+    {
+      "file": "vehicle_station-texture-atlas-v1.png",
+      "width": 1254,
+      "height": 1254,
+      "bit_depth": 8,
+      "png_color_type": 6,
+      "has_alpha_channel": true,
+      "sha256": "f256224fe33f9591fefa7678e39166565899c3e52c9bbb6f45861c13182f901d"
+    },
+    {
+      "file": "vehicle_station-v1.png",
+      "width": 1199,
+      "height": 1312,
+      "bit_depth": 8,
+      "png_color_type": 6,
+      "has_alpha_channel": true,
+      "sha256": "ad2f59b72ec3ea1748537db8e49631bde8e922a8b4caf5c020c6c5c0e195f911"
+    }
+  ]
+}

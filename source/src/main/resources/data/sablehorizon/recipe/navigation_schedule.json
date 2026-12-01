@@ -1,0 +1,22 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "simulated"
+    }
+  ],
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "create:schedule"
+    },
+    {
+      "item": "simulated:physics_assembler"
+    }
+  ],
+  "result": {
+    "id": "sablehorizon:navigation_schedule",
+    "count": 1
+  }
+}

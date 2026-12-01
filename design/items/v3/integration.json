@@ -1,0 +1,23 @@
+{
+  "date": "2026-12-01",
+  "status": "Packaged in 0.5.0-rc.2; gameplay validation pending",
+  "profile": "vanilla pixel density: 16x16 material swatches and 16x16 schedule",
+  "material_uv": "face-size crop; one model unit approximately one logical texture pixel",
+  "scripts": [
+    "tools/import_visual_assets.sh",
+    "tools/generate_block_models.py"
+  ],
+  "assets": [
+    {
+      "source": "design/items/v1/navigation_schedule-v1.png",
+      "source_sha256": "aec795bebff5325b969c6659603b70f6e28c4b7bd45deeb9222975ed4ca6b50c",
+      "resource": "source/src/main/resources/assets/sablehorizon/textures/item/navigation_schedule.png",
+      "resource_sha256": "5d1132f85ea79958b23bb45c838e4c1c0162179eb996e334a73847d058e969b0",
+      "size": [
+        16,
+        16
+      ]
+    }
+  ],
+  "packaged_in": "0.5.0-rc.2"
+}

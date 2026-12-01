@@ -1,0 +1,24 @@
+package com.vicoleagues.sablehorizon.cockpit;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
+import net.minecraft.network.chat.Component;
+import net.minecraft.ChatFormatting;
+import java.util.List;
+
+/** Keeps saves loadable when optional flight control is missing or unsupported. */
+public final class InactiveCockpit extends BlockEntity implements CockpitControl, IHaveGoggleInformation {
+    public InactiveCockpit(BlockPos pos, BlockState state) { super(CockpitContent.CAB_ENTITY.get(), pos, state); }
+    public void cockpitTick() {}
+    public String cockpitStatus() { return "烈焰人驾驶室：控制不可用，需要已验证的飞控学 0.6.2"; }
+    public void requestWrench(double[] force, double[] torque) { throw new IllegalStateException(cockpitStatus()); }
+    public void stopCockpit() {}
+    @Override public boolean addToGoggleTooltip(List<Component> tooltip, boolean sneaking) {
+        GoggleTooltip.add(tooltip,Component.translatable("block.sablehorizon.blaze_cockpit").withStyle(ChatFormatting.GOLD));
+        GoggleTooltip.add(tooltip,Component.translatable("sablehorizon.goggles.flight_unavailable").withStyle(ChatFormatting.RED));
+        GoggleTooltip.add(tooltip,Component.translatable("sablehorizon.goggles.wrench_remove").withStyle(ChatFormatting.GRAY));
+        return true;
+    }
+}

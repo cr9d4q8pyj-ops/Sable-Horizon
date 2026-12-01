@@ -1,0 +1,9 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.vicoleagues.sablehorizon.mixin",
+  "plugin": "com.vicoleagues.sablehorizon.compat.SableMixinPlugin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": ["PhysicsChunkTicketManagerMixin", "HoldingChunkMapMixin", "AttachableBoxMixin", "BogeyConnectionMixin"],
+  "injectors": {"defaultRequire": 1}
+}

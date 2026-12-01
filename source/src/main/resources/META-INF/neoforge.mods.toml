@@ -1,0 +1,46 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="All Rights Reserved"
+[[mods]]
+modId="sablehorizon"
+version="${mod_version}"
+displayName="Sable Horizon"
+logoFile="sablehorizon-icon.png"
+description='''Experimental schedule-bound SubLevel retention, cyclic vehicle navigation and radar without overworld chunk tickets. Flight Control 0.6.2 is needed for cockpit navigation.'''
+[[mixins]]
+config="sablehorizon.mixins.json"
+[[dependencies.sablehorizon]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1]"
+side="BOTH"
+[[dependencies.sablehorizon]]
+modId="neoforge"
+type="required"
+versionRange="[21.1.248,21.2)"
+side="BOTH"
+[[dependencies.sablehorizon]]
+modId="sable"
+type="required"
+versionRange="[2.0.6,2.1)"
+ordering="AFTER"
+side="BOTH"
+[[dependencies.sablehorizon]]
+modId="create"
+type="required"
+versionRange="[6.0.10,6.1)"
+ordering="AFTER"
+side="BOTH"
+[[dependencies.sablehorizon]]
+modId="simurail"
+type="optional"
+versionRange="[0,)"
+ordering="AFTER"
+side="BOTH"
+
+[[dependencies.sablehorizon]]
+modId="create_flight_control"
+type="optional"
+versionRange="[0,)"
+ordering="AFTER"
+side="BOTH"

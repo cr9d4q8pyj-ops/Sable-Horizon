@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "sablehorizon:blaze_cockpit",
+    "sablehorizon:radar_scanner",
+    "sablehorizon:vehicle_station",
+    "sablehorizon:look_here"
+  ]
+}

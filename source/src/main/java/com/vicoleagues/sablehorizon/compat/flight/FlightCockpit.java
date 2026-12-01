@@ -1,0 +1,234 @@
+package com.vicoleagues.sablehorizon.compat.flight;
+
+import ace.flight.api.IFCCThruster;
+import ace.flight.api.WrenchContributor;
+import ace.flight.block.FlightControlComputerBlockEntity;
+import ace.flight.block.SmartVectorThrusterBlockEntity;
+import com.vicoleagues.sablehorizon.SableHorizon;
+import com.vicoleagues.sablehorizon.cockpit.CockpitContent;
+import com.vicoleagues.sablehorizon.cockpit.CockpitControl;
+import com.vicoleagues.sablehorizon.cockpit.CockpitTelemetry;
+import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
+import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
+import dev.ryanhcode.sable.sublevel.ServerSubLevel;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
+
+/** Uses upstream's allocator and engine adapters; never applies an extra body force. */
+public final class FlightCockpit extends FlightControlComputerBlockEntity implements CockpitControl, WrenchContributor {
+    private final List<Engine> detected = new ArrayList<>();
+    private final List<Engine> claimed = new ArrayList<>();
+    private long sampled = Long.MIN_VALUE;
+    private long scanned = Long.MIN_VALUE;
+    private long deadline;
+    private double[] requestedForce = new double[3], requestedTorque = new double[3];
+    private String state = "WAITING";
+    private CockpitTelemetry clientTelemetry = CockpitTelemetry.INITIAL;
+    private HoverController navigation;
+    private double navigationSpeed=6,navigationAcceleration=5;
+    private com.vicoleagues.sablehorizon.navigation.NavigationPidSettings navigationPid=com.vicoleagues.sablehorizon.navigation.NavigationPidSettings.DEFAULT;
+    private static final int MAX_ACTORS = 4096, MAX_ENGINES = 128;
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public FlightCockpit(BlockPos pos, BlockState block) {
+        super((BlockEntityType) CockpitContent.CAB_ENTITY.get(), pos, block);
+        working = false;
+        considerGravity = false;
+        sonicBoomEnabled = false;
+    }
+
+    private ServerSubLevel parent() {
+        if (!(level instanceof ServerLevel server)) return null;
+        var container = SubLevelContainer.getContainer(server);
+        if (!container.inBounds(worldPosition)) return null;
+        var plot = container.getPlot(new ChunkPos(worldPosition));
+        return plot != null && plot.getSubLevel() instanceof ServerSubLevel sub ? sub : null;
+    }
+
+    @Override public void sable$tick(ServerSubLevel sub) { cockpitTick(); }
+    @Override public void cockpitTick() {
+        if (!(level instanceof ServerLevel) || sampled == level.getGameTime()) return;
+        sampled = level.getGameTime();
+        if (working && sampled >= deadline) stopCockpit();
+        if (scanned == Long.MIN_VALUE || sampled - scanned >= 20) { scan(); syncTelemetry(); }
+    }
+
+    private void scan() {
+        scanned = level.getGameTime();
+        ServerSubLevel sub = parent();
+        if (sub == null) { stopCockpit(); detected.clear(); state = "NOT_ASSEMBLED"; return; }
+        List<Engine> next = new ArrayList<>();
+        int actors = 0;
+        if (sub.getPlot().getLoadedChunks().size() > 512) { stopCockpit(); detected.clear(); state = "SCAN_BUDGET_EXCEEDED"; return; }
+        // Gas providers need not implement Sable's physics-actor interface.
+        // Enumerate already loaded Plot chunks; never ask the world for chunks.
+        for (var holder : sub.getPlot().getLoadedChunks()) for (var entity : holder.getChunk().getBlockEntities().values()) {
+            if (++actors > MAX_ACTORS) { stopCockpit(); detected.clear(); state = "SCAN_BUDGET_EXCEEDED"; return; }
+            if (!entity.isRemoved()
+                    && (entity instanceof SmartVectorThrusterBlockEntity || entity instanceof IFCCThruster)) {
+                if (entity instanceof SmartVectorThrusterBlockEntity smart && smart.isClusterMember()) continue;
+                next.add(new Engine(entity));
+                if (next.size() > MAX_ENGINES) { stopCockpit(); detected.clear(); state = "ENGINE_LIMIT_EXCEEDED"; return; }
+            }
+        }
+        if (working && (claimed.stream().anyMatch(e -> e.entity.isRemoved() || !e.ownedBy(worldPosition))
+                || !java.util.Set.copyOf(next.stream().map(Engine::entity).toList()).equals(java.util.Set.copyOf(detected.stream().map(Engine::entity).toList())))) {
+            stopCockpit();
+            state = "ENGINE_LAYOUT_CHANGED";
+        }
+        detected.clear(); detected.addAll(next);
+        // A saved link never authorizes restoring a live command after restart.
+        if (!working) for (Engine engine : detected) if (engine.ownedBy(worldPosition)) engine.release();
+    }
+
+    @Override public void requestWrench(double[] force, double[] torque) {
+        if (!(level instanceof ServerLevel server) || !server.getServer().isSameThread()) throw new IllegalStateException("只能在服务器线程控制");
+        validate(force); validate(torque);
+        scan();
+        if (parent() == null) throw new IllegalStateException("请先把驾驶室装配到物理结构上");
+        if (state.endsWith("EXCEEDED")) throw new IllegalStateException(state);
+        stopCockpit();
+        try {
+            for (Engine engine : detected) {
+                if (engine.busy()) continue; // Never steal a native computer's engines.
+                claimed.add(engine);
+                engine.link(worldPosition);
+                if (!engine.ownedBy(worldPosition)) {
+                    engine.release(); claimed.remove(engine);
+                    continue; // An adapter without verifiable ownership cannot be managed safely.
+                }
+                addThruster(engine.entity.getBlockPos(), engine.nozzle(), engine.capacity(), engine.cone(), engine.offset());
+            }
+            if (claimed.isEmpty()) throw new IllegalStateException("没有可接管的推进器，可能已被其他控制器占用");
+            addController(worldPosition);
+            requestedForce = force.clone(); requestedTorque = torque.clone();
+            deadline = level.getGameTime() + 100;
+            mode = 0; workDryRun = false; considerGravity = false;
+            setWorking(true);
+            state = "CONTROLLED";
+            syncTelemetry();
+        } catch (RuntimeException failure) { stopCockpit(); throw failure; }
+    }
+
+    private static void validate(double[] vector) {
+        if (vector == null || vector.length != 3) throw new IllegalArgumentException("需要三维向量");
+        for (double value : vector) if (!Double.isFinite(value) || Math.abs(value) > 1e8) throw new IllegalArgumentException("控制量必须有限且不超过 1e8");
+    }
+
+    @Override public void sable$physicsTick(ServerSubLevel sub, RigidBodyHandle handle, double step) {
+        cockpitTick();
+        if(navigation!=null&&!com.vicoleagues.sablehorizon.navigation.NavigationData.get(sub.getLevel()).eligible(sub.getLevel(),sub.getUniqueId())) { stopCockpit();return; }
+        if (!working) return; // Detection alone must not write engine commands.
+        if (level.getGameTime() >= deadline || claimed.stream().anyMatch(e -> e.entity.isRemoved() || !e.ownedBy(worldPosition))) {
+            stopCockpit(); return;
+        }
+        try { super.sable$physicsTick(sub, handle, step); }
+        catch (RuntimeException failure) {
+            stopCockpit(); state = "CONTROL_ERROR"; syncTelemetry();
+            SableHorizon.LOG.warn("Cockpit control stopped at {}", worldPosition, failure);
+        }
+    }
+
+    @Override public void contributeWrench(Object body, RigidBodyHandle handle, double step, double[] force, double[] torque) {
+        if(navigation!=null&&body instanceof ServerSubLevel sub) { navigation.compute(sub,this,handle,step,force,torque);return; }
+        System.arraycopy(requestedForce, 0, force, 0, 3);
+        System.arraycopy(requestedTorque, 0, torque, 0, 3);
+    }
+    @Override public boolean isContributing() { return working && level != null && level.getGameTime() < deadline; }
+    @Override public void setLinkedComputer(BlockPos self, BlockPos computer) {}
+    @Override public void clearLinkedComputer() {}
+    @Override public boolean isLinkedTo(BlockPos computer) { return worldPosition.equals(computer); }
+    @Override public BlockPos getLinkedComputerPos() { return worldPosition; }
+
+    @Override public void stopCockpit() {
+        navigation=null;
+        working = false;
+        for (Engine engine : claimed) if (!engine.entity.isRemoved() && engine.ownedBy(worldPosition)) {
+            try { engine.release(); }
+            catch (RuntimeException failure) { SableHorizon.LOG.warn("Engine release failed at {}", engine.entity.getBlockPos(), failure); }
+        }
+        claimed.clear(); linkedThrusters.clear(); linkedControllerEntries.clear();
+        working = false;
+        requestedForce = new double[3]; requestedTorque = new double[3];
+        state = "WAITING";
+        setChanged();
+        syncTelemetry();
+    }
+    public int detectedCount() { return detected.size(); }
+    public int claimedCount() { return claimed.size(); }
+    @Override public boolean animationWorking() { return telemetry().state().equals("CONTROLLED")&&telemetry().controlled()>0; }
+    @Override public boolean supportsNavigation() { return true; }
+    @Override public void configureNavigation(double speed,double acceleration){
+        com.vicoleagues.sablehorizon.navigation.FlightLimits.check(speed,acceleration);
+        navigationSpeed=speed;navigationAcceleration=acceleration;
+        if(navigation!=null)navigation.limits(speed,acceleration);
+    }
+    @Override public void observeNavigationMotion(org.joml.Vector3dc velocity,org.joml.Vector3dc omega) {
+        if(navigation!=null)navigation.motion(velocity);
+    }
+    @Override public void configureNavigationPid(com.vicoleagues.sablehorizon.navigation.NavigationPidSettings settings){
+        navigationPid=java.util.Objects.requireNonNull(settings);
+        if(navigation!=null)navigation.pid(settings);
+    }
+    @Override public void navigateTo(org.joml.Vector3dc target, org.joml.Quaterniondc orientation) {
+        var sub=parent();
+        if(sub==null||!com.vicoleagues.sablehorizon.navigation.NavigationData.get(sub.getLevel()).eligible(sub.getLevel(),sub.getUniqueId())) throw new IllegalStateException("没有有效导航绑定");
+        if(!working)requestWrench(new double[3],new double[3]);
+        if(navigation==null)navigation=new HoverController();
+        navigation.limits(navigationSpeed,navigationAcceleration);
+        navigation.pid(navigationPid);
+        navigation.target(target,orientation);deadline=level.getGameTime()+40;
+    }
+    public CockpitTelemetry telemetry() {
+        if (!(level instanceof ServerLevel)) return clientTelemetry;
+        return new CockpitTelemetry(state, detected.size(), claimed.size(),
+                (int) detected.stream().filter(e -> e.busy() && !e.ownedBy(worldPosition)).count());
+    }
+    private void syncTelemetry() { if (level instanceof ServerLevel && !isRemoved()) sendData(); }
+    @Override public boolean addToGoggleTooltip(List<Component> tooltip, boolean sneaking) { return telemetry().append(tooltip); }
+    @Override public String cockpitStatus() {
+        return "烈焰人驾驶室：" + state + "；检测到推进器=" + detected.size() + "；已接管=" + claimed.size()
+                + "；占用=" + detected.stream().filter(e -> e.busy() && !e.ownedBy(worldPosition)).count();
+    }
+    @Override protected void read(CompoundTag tag, HolderLookup.Provider registries, boolean client) {
+        super.read(tag, registries, client);
+        if (client) { clientTelemetry = CockpitTelemetry.read(tag); return; }
+        working = false; linkedThrusters.clear(); linkedControllerEntries.clear();
+        state = "WAITING"; scanned = Long.MIN_VALUE;
+    }
+    @Override protected void write(CompoundTag tag, HolderLookup.Provider registries, boolean client) {
+        super.write(tag, registries, client);
+        if (client) telemetry().write(tag);
+    }
+    @Override public void remove() { stopCockpit(); super.remove(); }
+
+    private record Engine(BlockEntity entity) {
+        SmartVectorThrusterBlockEntity smart() { return entity instanceof SmartVectorThrusterBlockEntity s ? s : null; }
+        IFCCThruster external() { return (IFCCThruster) entity; }
+        BlockPos linkedComputer() { return smart() != null ? smart().getLinkedComputerPos() : external().getFCCLinkedComputerPos(); }
+        boolean busy() { return smart() != null ? linkedComputer() != null : external().isFCCLinked(); }
+        boolean ownedBy(BlockPos pos) { return pos.equals(linkedComputer()); }
+        void link(BlockPos computer) {
+            if (smart() != null) smart().setLinkedComputer(entity.getBlockPos(), computer);
+            else external().setFCCLinked(entity.getBlockPos(), computer);
+        }
+        Direction nozzle() { return smart() != null ? smart().getNozzleDirection() : external().getFCCNozzleDir(); }
+        float capacity() { return smart() != null ? smart().getEffectiveMaxThrustForComputer() : external().getFCCMaxThrust(); }
+        float cone() { return smart() != null ? smart().halfAngleDeg : external().getFCCHalfAngleDeg(); }
+        float[] offset() { return smart() != null ? smart().getBodyThrustCenterOffset() : external().getFCCThrustCenterOffset(); }
+        void release() {
+            if (smart() != null) { smart().setAllocatedForce(new double[3]); smart().clearLinkedComputer(); }
+            else { external().setFCCAllocatedForce(new double[3]); external().setFCCControlActive(false); external().clearFCCLinked(); }
+        }
+    }
+}

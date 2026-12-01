@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "BEB",
+    "PCM",
+    "BEB"
+  ],
+  "key": {
+    "B": {
+      "item": "create:brass_sheet"
+    },
+    "E": {
+      "item": "create:electron_tube"
+    },
+    "P": {
+      "item": "create:precision_mechanism"
+    },
+    "C": {
+      "item": "create:blaze_burner"
+    },
+    "M": {
+      "item": "create:brass_casing"
+    }
+  },
+  "result": {
+    "id": "sablehorizon:blaze_cockpit",
+    "count": 1
+  }
+}

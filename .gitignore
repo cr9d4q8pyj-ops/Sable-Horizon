@@ -1,0 +1,15 @@
+artifacts/*
+!artifacts/README.md
+runtime/*
+!runtime/README.md
+.cache/
+.gradle/
+source/.gradle/
+source/build/
+dependencies/mods/*.jar
+dependencies/compile/*.jar
+__pycache__/
+*.pyc
+.DS_Store
+.env
+.env.*

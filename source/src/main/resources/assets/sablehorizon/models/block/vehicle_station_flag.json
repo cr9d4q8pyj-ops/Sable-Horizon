@@ -1,0 +1,201 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "atlas": "sablehorizon:block/vehicle_station_atlas",
+    "particle": "sablehorizon:block/vehicle_station_atlas"
+  },
+  "display": {
+    "gui": {
+      "rotation": [
+        25,
+        225,
+        0
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.58,
+        0.58,
+        0.58
+      ]
+    },
+    "ground": {
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "translation": [
+        0,
+        3,
+        0
+      ],
+      "scale": [
+        0.25,
+        0.25,
+        0.25
+      ]
+    },
+    "fixed": {
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.5,
+        0.5,
+        0.5
+      ]
+    }
+  },
+  "elements": [
+    {
+      "name": "yellow_anchor_flag",
+      "from": [
+        5.3,
+        16,
+        7.7
+      ],
+      "to": [
+        14.5,
+        23.5,
+        8.3
+      ],
+      "faces": {
+        "north": {
+          "texture": "#atlas",
+          "uv": [
+            4.25,
+            4.25,
+            6.55,
+            6.125
+          ]
+        },
+        "south": {
+          "texture": "#atlas",
+          "uv": [
+            0.16,
+            4.16,
+            3.84,
+            7.84
+          ]
+        },
+        "east": {
+          "texture": "#atlas",
+          "uv": [
+            4.25,
+            4.25,
+            4.4,
+            6.125
+          ]
+        },
+        "west": {
+          "texture": "#atlas",
+          "uv": [
+            4.25,
+            4.25,
+            4.4,
+            6.125
+          ]
+        },
+        "up": {
+          "texture": "#atlas",
+          "uv": [
+            4.25,
+            4.25,
+            6.55,
+            4.4
+          ]
+        },
+        "down": {
+          "texture": "#atlas",
+          "uv": [
+            4.25,
+            4.25,
+            6.55,
+            4.4
+          ]
+        }
+      }
+    },
+    {
+      "name": "brass_flag_rail",
+      "from": [
+        4.5,
+        23.3,
+        7.4
+      ],
+      "to": [
+        15,
+        24.5,
+        8.6
+      ],
+      "faces": {
+        "north": {
+          "texture": "#atlas",
+          "uv": [
+            4.25,
+            12.25,
+            6.875,
+            12.55
+          ]
+        },
+        "south": {
+          "texture": "#atlas",
+          "uv": [
+            4.25,
+            12.25,
+            6.875,
+            12.55
+          ]
+        },
+        "east": {
+          "texture": "#atlas",
+          "uv": [
+            4.25,
+            12.25,
+            4.55,
+            12.55
+          ]
+        },
+        "west": {
+          "texture": "#atlas",
+          "uv": [
+            4.25,
+            12.25,
+            4.55,
+            12.55
+          ]
+        },
+        "up": {
+          "texture": "#atlas",
+          "uv": [
+            4.25,
+            12.25,
+            6.875,
+            12.55
+          ]
+        },
+        "down": {
+          "texture": "#atlas",
+          "uv": [
+            4.25,
+            12.25,
+            6.875,
+            12.55
+          ]
+        }
+      }
+    }
+  ]
+}

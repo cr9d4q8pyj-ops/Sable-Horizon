@@ -1,0 +1,159 @@
+package com.vicoleagues.sablehorizon.navigation;
+
+import com.vicoleagues.sablehorizon.cockpit.CockpitContent;
+import com.vicoleagues.sablehorizon.cockpit.MachineInfoBlockEntity;
+import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtAccounter;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.network.PacketDistributor;
+
+public final class NavigationMenu extends AbstractContainerMenu {
+    public static final int RADAR=0,STATION=1,SCHEDULE=2,PAGE_SIZE=6;
+    public static final int RENAME=1,ADD=2,REMOVE=3,UP=4,DOWN=5,WAIT=6,PAGE=7,CRUISE_HEIGHT=8,FLIGHT_SETTINGS=9,PID_SETTINGS=10,STATION_SETTINGS=11;
+    public final int kind;
+    public final BlockPos pos;
+    public final InteractionHand hand;
+    private final UUID item;
+    private final Player viewer;
+    private final net.minecraft.world.level.Level openedLevel;
+    private int page;
+    private long lastAction=Long.MIN_VALUE,lastBroadcast=Long.MIN_VALUE;
+    private String error="";
+    private String notice="";
+    public CompoundTag display=new CompoundTag();
+    public NavigationMenu(int id,Inventory inventory,RegistryFriendlyByteBuf buffer) {
+        this(id,inventory,buffer.readVarInt(),buffer.readBlockPos(),buffer.readEnum(InteractionHand.class),buffer.readUUID());
+        var initial=buffer.readNbt(NbtAccounter.create(65536));display=initial instanceof CompoundTag compound?compound:new CompoundTag();
+    }
+    public NavigationMenu(int id,Inventory inventory,int kind,BlockPos pos,InteractionHand hand,UUID item) {
+        super(NavigationMenus.MENU.get(),id);this.kind=kind;this.pos=pos.immutable();this.hand=hand;this.item=item;viewer=inventory.player;openedLevel=viewer.level();
+    }
+    @Override public boolean stillValid(Player player) {
+        if(!(player instanceof ServerPlayer server))return true;
+        if(player.level()!=openedLevel)return false;
+        if(kind==SCHEDULE)return item!=null&&player.getItemInHand(hand).is(CockpitContent.SCHEDULE.get())&&item.equals(NavigationRoute.itemId(player.getItemInHand(hand)));
+        if(!NavigationAccess.inReach(server,server.serverLevel(),pos))return false;
+        var entity=NavigationAccess.entity(server.serverLevel(),pos);
+        return entity instanceof MachineInfoBlockEntity&&entity.getBlockState().is(kind==RADAR?CockpitContent.RADAR.get():CockpitContent.STATION.get());
+    }
+    @Override public ItemStack quickMoveStack(Player player,int slot) { return ItemStack.EMPTY; }
+    @Override public void broadcastChanges() {
+        super.broadcastChanges();
+        if(!(viewer instanceof ServerPlayer player)||!stillValid(player))return;
+        long time=player.level().getGameTime();if(lastBroadcast!=Long.MIN_VALUE&&time-lastBroadcast<20)return;
+        refresh(player);lastBroadcast=time;
+    }
+    private void refresh(ServerPlayer player) {
+        CompoundTag next;
+        try { next=snapshot(player,kind,pos,hand,page,error); }
+        catch(IllegalArgumentException|IllegalStateException failure) { next=new CompoundTag();next.putString("Error","界面数据暂不可用，请重新打开"); }
+        next.putString("Notice",notice);
+        if(!next.equals(display)) { display=next;PacketDistributor.sendToPlayer(player,new NavigationNetwork.Snapshot(containerId,next)); }
+    }
+    public void action(ServerPlayer player,int action,String text,int value,int row) {
+        if(player!=viewer||!stillValid(player))return;
+        long tick=player.level().getGameTime();if(tick==lastAction)return;lastAction=tick;
+        try {
+            error="";notice="";
+            if(action==PAGE) { page=Math.clamp(value,0,170);refresh(player);return; }
+            if(kind==STATION&&player.getAbilities().mayBuild
+                    &&NavigationAccess.entity(player.serverLevel(),pos) instanceof MachineInfoBlockEntity info){
+                if(action==RENAME)info.rename(text);
+                else if(action==STATION_SETTINGS){info.configureStation(value,Double.parseDouble(text));notice="sablehorizon.ui.station_settings_saved";}
+                else throw new IllegalArgumentException("未知站点操作");
+            }
+            else if(kind==SCHEDULE) editSchedule(player,action,text,value,row);
+            else throw new IllegalArgumentException("该操作不适用于当前界面");
+        } catch(IllegalArgumentException|IllegalStateException failure) { error=failure.getMessage()==null?"操作失败":failure.getMessage(); }
+        refresh(player);
+    }
+    private void editSchedule(ServerPlayer player,int action,String text,int value,int row) {
+        var stack=player.getItemInHand(hand);var oldRoute=NavigationRoute.fromItem(stack);var stops=new ArrayList<>(oldRoute.stops());
+        if(action==PID_SETTINGS){
+            NavigationRoute.toItem(stack,oldRoute.withPid(NavigationPidSettings.parse(text)));
+            notice="sablehorizon.ui.pid_saved";
+            player.getInventory().setChanged();player.inventoryMenu.broadcastChanges();return;
+        }
+        if(action==FLIGHT_SETTINGS){
+            String[] fields=text.split(",",-1);
+            if(fields.length!=2)throw new IllegalArgumentException("请输入航速与加速度");
+            NavigationRoute.toItem(stack,oldRoute.withFlightSettings(value,Double.parseDouble(fields[0]),Double.parseDouble(fields[1])));
+            player.getInventory().setChanged();player.inventoryMenu.broadcastChanges();return;
+        }
+        if(action==CRUISE_HEIGHT) {
+            NavigationRoute.toItem(stack,oldRoute.withCruiseHeight(value));
+            player.getInventory().setChanged();player.inventoryMenu.broadcastChanges();return;
+        }
+        if(action==ADD) {
+            var station=NavigationData.get(player.serverLevel()).stations.get(UUID.fromString(text));
+            if(station==null||!station.dimension().equals(player.level().dimension().location().toString()))throw new IllegalArgumentException("站点不存在或不在当前维度");
+            stops.add(new NavigationRoute.Stop(station.id(),100));
+        } else {
+            if(row<0||row>=stops.size())throw new IllegalArgumentException("请先选择有效站序");
+            switch(action) {
+                case REMOVE -> stops.remove(row);
+                case UP,DOWN -> { int other=row+(action==UP?-1:1);if(other<0||other>=stops.size())throw new IllegalArgumentException("已到列表边界");java.util.Collections.swap(stops,row,other); }
+                case WAIT -> { if(value<0||value>600)throw new IllegalArgumentException("停站时间为 0–600 秒");stops.set(row,new NavigationRoute.Stop(stops.get(row).station(),value*20)); }
+                default -> throw new IllegalArgumentException("未知时刻表操作");
+            }
+        }
+        NavigationRoute.toItem(stack,oldRoute.withStops(stops));player.getInventory().setChanged();player.inventoryMenu.broadcastChanges();
+    }
+    public static CompoundTag snapshot(ServerPlayer player,int kind,BlockPos pos,InteractionHand hand,int requestedPage,String error) {
+        var data=NavigationData.get(player.serverLevel());var out=new CompoundTag();
+        out.putString("Error",error.length()>128?error.substring(0,128):error);
+        if(kind==STATION) {
+            if(NavigationAccess.entity(player.serverLevel(),pos) instanceof MachineInfoBlockEntity info) {
+                var station=info.station();out.putString("Name",station.name());out.putString("Station",station.id().toString());out.putString("Target",station.target().toString());
+                station.settings().save(out);
+            }
+            return out;
+        }
+        if(kind==SCHEDULE) {
+            var stops=NavigationRoute.fromItem(player.getItemInHand(hand));var routeRows=new ListTag();
+            for(var stop:stops.stops()) { var row=new CompoundTag();row.putString("Station",stop.station().toString());var station=data.stations.get(stop.station());row.putString("Name",station==null?"<站点已删除>":station.name());row.putInt("Wait",stop.waitTicks()/20);routeRows.add(row); }
+            out.put("Route",routeRows);out.putInt("CruiseY",stops.cruiseHeight());out.putBoolean("Valid",data.valid(player.level().dimension().location().toString(),stops));
+            out.putDouble("MaxSpeed",stops.maxSpeed());out.putDouble("MaxAcceleration",stops.maxAcceleration());
+            out.put("Pid",stops.pid().save());
+            var stations=data.stations.values().stream().filter(s->s.dimension().equals(player.level().dimension().location().toString())).sorted(Comparator.comparing(NavigationData.Station::name).thenComparing(s->s.id().toString())).toList();
+            int page=Math.clamp(requestedPage,0,Math.max(0,(stations.size()-1)/PAGE_SIZE));out.putInt("Page",page);out.putInt("Total",stations.size());
+            var rows=new ListTag();
+            for(var station:stations.subList(page*PAGE_SIZE,Math.min(stations.size(),(page+1)*PAGE_SIZE))) {
+                var row=new CompoundTag();row.putString("Station",station.id().toString());row.putString("Name",station.name());row.putString("Position",station.pos().toShortString());station.settings().save(row);rows.add(row);
+            }
+            out.put("Rows",rows);return out;
+        }
+        var bindings=List.copyOf(data.bindings.values());int page=Math.clamp(requestedPage,0,Math.max(0,(bindings.size()-1)/PAGE_SIZE));
+        out.putInt("Page",page);out.putInt("Total",bindings.size());var rows=new ListTag();
+        for(var b:bindings.subList(page*PAGE_SIZE,Math.min(bindings.size(),(page+1)*PAGE_SIZE))) {
+            var row=new CompoundTag();row.putString("Vehicle",b.vehicle.toString());row.putString("Dimension",b.dimension);
+            row.putString("State",b.status);row.putString("Fault",b.fault.length()>128?b.fault.substring(0,128):b.fault);
+            row.putDouble("X",b.x);row.putDouble("Y",b.y);row.putDouble("Z",b.z);row.putDouble("Error",b.error);
+            row.putInt("CruiseY",b.route.cruiseHeight());
+            row.putDouble("MaxSpeed",b.route.maxSpeed());row.putDouble("MaxAcceleration",b.route.maxAcceleration());
+            var stop=b.route.stops().get(b.next);var station=data.stations.get(stop.station());row.putString("Next",station==null?"<站点已删除>":station.name());
+            if(station!=null)station.settings().save(row);
+            var level=player.server.getLevel(ResourceKey.create(Registries.DIMENSION,ResourceLocation.parse(b.dimension)));
+            var sub=level==null?null:SubLevelContainer.getContainer(level).getSubLevel(b.vehicle);
+            row.putBoolean("Retained",sub instanceof dev.ryanhcode.sable.sublevel.ServerSubLevel serverSub&&com.vicoleagues.sablehorizon.server.RetentionManager.shouldRetain(serverSub));
+            rows.add(row);
+        }
+        out.put("Rows",rows);return out;
+    }
+}

@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "sablehorizon:block/blaze_cockpit",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "sablehorizon:block/blaze_cockpit",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "sablehorizon:block/blaze_cockpit",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "sablehorizon:block/blaze_cockpit",
+      "y": 270
+    }
+  }
+}

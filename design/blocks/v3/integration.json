@@ -1,0 +1,43 @@
+{
+  "date": "2026-12-01",
+  "status": "Packaged in 0.5.0-rc.2; gameplay validation pending",
+  "profile": "vanilla pixel density: 16x16 material swatches and 16x16 schedule",
+  "material_uv": "face-size crop; one model unit approximately one logical texture pixel",
+  "scripts": [
+    "tools/import_visual_assets.sh",
+    "tools/generate_block_models.py"
+  ],
+  "assets": [
+    {
+      "source": "design/blocks/v1/blaze_cockpit-texture-atlas-v1.png",
+      "source_sha256": "3b7b8a3dc44d53c9f0850f88287296c299a960a1e08256415c21cc68a5f66322",
+      "resource": "source/src/main/resources/assets/sablehorizon/textures/block/blaze_cockpit_atlas.png",
+      "resource_sha256": "4aee5a654a5d8a386418de6e5387e35c5c923b79aec3ccfa38040bb177f482ad",
+      "size": [
+        64,
+        64
+      ]
+    },
+    {
+      "source": "design/blocks/v1/radar_scanner-texture-atlas-v1.png",
+      "source_sha256": "1c90edc1638c17f844974a827a944483c85370162bdf80d051e8e725f20b655d",
+      "resource": "source/src/main/resources/assets/sablehorizon/textures/block/radar_scanner_atlas.png",
+      "resource_sha256": "366741ed8f10ad736fb196a3176d8a36ba48e07385e8da2a1874dd4d3cc8aa43",
+      "size": [
+        64,
+        64
+      ]
+    },
+    {
+      "source": "design/blocks/v1/vehicle_station-texture-atlas-v1.png",
+      "source_sha256": "f256224fe33f9591fefa7678e39166565899c3e52c9bbb6f45861c13182f901d",
+      "resource": "source/src/main/resources/assets/sablehorizon/textures/block/vehicle_station_atlas.png",
+      "resource_sha256": "91dfa86719770288f341a72201c5014bb9935782ada70fb2dadac76b8635d698",
+      "size": [
+        64,
+        64
+      ]
+    }
+  ],
+  "packaged_in": "0.5.0-rc.2"
+}

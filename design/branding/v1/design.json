@@ -1,0 +1,18 @@
+{
+  "project": "Sable Horizon",
+  "date": "2026-11-30",
+  "generation_mode": "built-in image_gen",
+  "selected": "sable-horizon-icon-minimal-v1.png",
+  "role": "minimal mod-list icon",
+  "prompt": "Use case: logo-brand. Asset type: minimalist square Minecraft mod icon for Sable Horizon. Primary request: radically simple, iconic, flat geometric emblem. Opaque solid deep charcoal-teal background. One centered solid warm brass-gold airship silhouette floating immediately above one short straight horizontal brass-gold horizon line. The airship must be reduced to only a simple elongated capsule balloon and a tiny rectangular gondola attached below, at most three basic filled geometric shapes plus the horizon line. Clear negative space; emblem occupies about 65 percent of square width. Uniform flat color, crisp edges, no gradients, no shading, no texture, no outlines, no glow, no border, no ornamental details. No propellers, no ropes, no windows, no sails, no compass, no scenery, no clouds, no water, no characters, no typography, no letters or numbers, no watermark. Exactly two flat colors. Designed to remain immediately readable at 32 x 32 pixels, restrained and timeless. Square 1:1.",
+  "files": {
+    "icon": "sable-horizon-icon-minimal-v1.png",
+    "previous_cover": "sable-horizon-cover-v1.png"
+  },
+  "notes": [
+    "用户要求大道至简，选用无文字、飞艇剪影和地平线的极简版本。",
+    "复杂封面只保留为旧稿，不作为模组图标。",
+    "图标原图直接复制到资源，未做程序化裁切、重绘或尺寸变换。",
+    "图片为概念品牌图，不是游戏截图。"
+  ]
+}

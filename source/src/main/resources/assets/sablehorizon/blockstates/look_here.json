@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "sablehorizon:block/look_here",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "sablehorizon:block/look_here",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "sablehorizon:block/look_here",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "sablehorizon:block/look_here",
+      "y": 270
+    }
+  }
+}

@@ -1,0 +1,216 @@
+package com.vicoleagues.sablehorizon.navigation;
+
+import com.vicoleagues.sablehorizon.SableHorizon;
+import com.vicoleagues.sablehorizon.cockpit.CockpitControl;
+import com.vicoleagues.sablehorizon.server.RetentionManager;
+import dev.ryanhcode.sable.api.SubLevelHelper;
+import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
+import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
+import dev.ryanhcode.sable.sublevel.ServerSubLevel;
+import java.util.List;
+import java.util.UUID;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import org.joml.Vector3d;
+
+/** Metadata and navigation only: no chunk loading, world entity ticks, or body teleportation. */
+public final class NavigationService {
+    private static final java.util.Map<ServerLevel,Boolean> OBSERVED=new java.util.WeakHashMap<>();
+    public static final double POSITION_TOLERANCE=0.05, SPEED_TOLERANCE=0.05;
+    public static final double ATTITUDE_TOLERANCE=Math.toRadians(3);
+    private NavigationService() {}
+    public static Vector3d cockpitPosition(ServerSubLevel sub, BlockEntity cab) {
+        var p=cab.getBlockPos();
+        return sub.logicalPose().transformPosition(new Vector3d(p.getX()+0.5,p.getY()+0.5,p.getZ()+0.5));
+    }
+    public static BlockEntity cockpit(ServerSubLevel sub) {
+        BlockEntity result=null;int count=0;
+        for(var holder:sub.getPlot().getLoadedChunks()) for(var entity:holder.getChunk().getBlockEntities().values()) {
+            if(++count>4096) throw new IllegalStateException("结构超过导航扫描预算");
+            if(entity instanceof CockpitControl&&!entity.isRemoved()) {
+                if(result!=null) throw new IllegalStateException("一个物理结构只能有一个驾驶室");
+                result=entity;
+            }
+        }
+        return result;
+    }
+    public static void bind(ServerLevel level, ServerSubLevel sub, UUID owner, UUID schedule, NavigationRoute route) {
+        if(!level.getServer().isSameThread()) throw new IllegalStateException("只能在服务器线程绑定");
+        var data=NavigationData.get(level);String dimension=level.dimension().location().toString();
+        if(!data.valid(dimension,route)) throw new IllegalStateException("需两个不同位置的同维度有效站点，巡航 Y 不低于各站停靠高度");
+        if(!data.bindings.containsKey(sub.getUniqueId())&&data.bindings.size()>=NavigationData.MAX_BINDINGS) throw new IllegalStateException("绑定数量已达上限");
+        for(var member:SubLevelHelper.getLoadingDependencyChain(sub)) if(!member.getUniqueId().equals(sub.getUniqueId())&&data.bindings.containsKey(member.getUniqueId())) {
+            throw new IllegalStateException("关联组已有导航绑定，请先解除");
+        }
+        var cab=cockpit(sub);
+        if(HeadingGuidance.scan(sub).conflict())throw new IllegalStateException("看这里方向冲突：请让所有箭头指向同一前方");
+        if(cab instanceof CockpitControl control) control.stopCockpit();
+        var binding=new NavigationData.Binding(sub.getUniqueId(),owner,schedule,dimension,route);
+        binding.orientation.set(HeadingGuidance.upright(sub.logicalPose().orientation()));
+        var previous=data.bindings.put(binding.vehicle,binding);
+        try { RetentionManager.anchor(sub); }
+        catch(RuntimeException failure) { if(previous==null)data.bindings.remove(binding.vehicle);else data.bindings.put(previous.vehicle,previous); throw failure; }
+        data.setDirty();
+    }
+    public static void unbind(ServerLevel level, UUID vehicle) {
+        try {
+            var sub=SubLevelContainer.getContainer(level).getSubLevel(vehicle);
+            if(sub instanceof ServerSubLevel serverSub) {
+                var cab=cockpit(serverSub);if(cab instanceof CockpitControl control)control.stopCockpit();
+            }
+        } catch(RuntimeException failure) {
+            SableHorizon.LOG.warn("Could not stop cockpit cleanly while unbinding {}",vehicle,failure);
+        } finally {
+            NavigationData.get(level).removeBinding(vehicle);
+            RetentionManager.unanchor(level,vehicle);
+        }
+    }
+    public static void cockpitRemoved(ServerLevel level, UUID vehicle) { NavigationData.get(level).removeBinding(vehicle);RetentionManager.unanchor(level,vehicle); }
+    public static void pause(ServerLevel level,UUID vehicle,boolean paused) {
+        var data=NavigationData.get(level);var binding=data.bindings.get(vehicle);
+        if(binding==null)throw new IllegalStateException("载具没有导航绑定");
+        var raw=SubLevelContainer.getContainer(level).getSubLevel(vehicle);
+        if(raw instanceof ServerSubLevel sub&&cockpit(sub) instanceof CockpitControl control)control.stopCockpit();
+        binding.paused=paused;binding.bestError=Double.POSITIVE_INFINITY;binding.stalled=0;binding.stable=0;binding.waited=0;
+        if(!paused)binding.flight.restart();data.setDirty();
+    }
+    public static void tick(ServerLevel level) {
+        if(!level.tickRateManager().runsNormally()) return;
+        observe(level);
+        var data=NavigationData.get(level);
+        boolean restored=false;
+        for(var binding:List.copyOf(data.bindings.values())) {
+            if(!binding.dimension.equals(level.dimension().location().toString())) continue;
+            try {
+                if(!data.valid(binding.dimension,binding.route)&&!binding.stopped()) { binding.fault="INVALID_ROUTE";binding.status="STOPPED";data.setDirty(); }
+                var container=SubLevelContainer.getContainer(level);
+                var raw=container.getSubLevel(binding.vehicle);
+                ServerSubLevel sub=raw instanceof ServerSubLevel s?s:null;
+                if(sub==null) {
+                    var frozen=RetentionManager.entries(level).stream().filter(e->e.id.equals(binding.vehicle)&&e.frozenReason!=null).findFirst();
+                    if(frozen.isPresent()) { binding.fault=frozen.get().frozenReason;binding.status="STOPPED";data.setDirty();continue; }
+                    if(!binding.stopped()&&!binding.attemptedRestore&&binding.pointer!=null&&!restored&&data.valid(binding.dimension,binding.route)) {
+                        binding.attemptedRestore=true;restored=true;
+                        container.getHoldingChunkMap().snatchAndLoad(binding.pointer,binding.vehicle);
+                        raw=container.getSubLevel(binding.vehicle);
+                    }
+                    sub=raw instanceof ServerSubLevel s?s:null;
+                    if(sub==null) { binding.status=binding.stopped()?"STOPPED":"UNLOADED";continue; }
+                }
+                update(level,data,binding,sub);
+            } catch(RuntimeException failure) {
+                binding.status="STOPPED";binding.fault=failure.getMessage()==null?"NAVIGATION_ERROR":failure.getMessage();
+                if(binding.fault.length()>128)binding.fault=binding.fault.substring(0,128);
+                data.setDirty();SableHorizon.LOG.warn("Navigation stopped for {}: {}",binding.vehicle,binding.fault);
+            }
+        }
+    }
+    private static void observe(ServerLevel level) {
+        if(OBSERVED.putIfAbsent(level,true)!=null)return;
+        SubLevelContainer.getContainer(level).addObserver(new dev.ryanhcode.sable.api.sublevel.SubLevelObserver() {
+            @Override public void onSubLevelRemoved(dev.ryanhcode.sable.sublevel.SubLevel sub,dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason reason) {
+                if(reason==dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason.REMOVED) NavigationData.get(level).removeBinding(sub.getUniqueId());
+            }
+        });
+    }
+    public static void clear(Object level) { OBSERVED.remove(level); }
+    public static void clearAll() { OBSERVED.clear(); }
+    private static void update(ServerLevel level, NavigationData data, NavigationData.Binding b, ServerSubLevel sub) {
+        if(!data.valid(b.dimension,b.route)) { b.fault="INVALID_ROUTE"; }
+        var cab=cockpit(sub);
+        if(b.stopped()) {
+            if(!b.outputStopped&&cab instanceof CockpitControl control)control.stopCockpit();
+            b.outputStopped=true;
+            b.status="STOPPED";return;
+        }
+        var retained=RetentionManager.entries(level).stream().filter(e->e.id.equals(b.vehicle)).findFirst().orElse(null);
+        if(retained!=null&&retained.frozenReason!=null) { b.fault=retained.frozenReason;b.status="STOPPED";data.setDirty();return; }
+        if(retained==null) RetentionManager.anchor(sub);
+        if(sub.getLastSerializationPointer()!=null) b.pointer=sub.getLastSerializationPointer();
+        var point=cab==null?new Vector3d(sub.logicalPose().position()):cockpitPosition(sub,cab);
+        b.x=point.x;b.y=point.y;b.z=point.z;
+        if(level.getGameTime()%20==0)data.setDirty();
+        if(b.paused) { b.status="PAUSED";return; }
+        if(cab==null) { b.status="NO_COCKPIT";return; }
+        var control=(CockpitControl)cab;
+        if(!control.supportsNavigation()) { b.status="CONTROL_UNAVAILABLE";return; }
+        control.configureNavigation(b.route.maxSpeed(),b.route.maxAcceleration());
+        control.configureNavigationPid(b.route.pid());
+        if(b.headingScan==Long.MIN_VALUE||level.getGameTime()-b.headingScan>=20){
+            var markers=HeadingGuidance.scan(sub);b.headingScan=level.getGameTime();
+            if(markers.conflict()){
+                if(!b.headingBlocked)control.stopCockpit();b.headingBlocked=true;
+            }else{
+                if(b.headingBlocked||b.forward!=markers.forward()){
+                    b.flight.restart();b.headingStop=-1;b.headingPhase=null;b.bestError=Double.POSITIVE_INFINITY;b.stalled=0;
+                    b.orientation.set(HeadingGuidance.upright(sub.logicalPose().orientation()));data.setDirty();
+                }
+                b.forward=markers.forward();b.headingBlocked=false;
+            }
+        }
+        if(b.headingBlocked){b.status="DIRECTION_CONFLICT";return;}
+        var stop=b.route.stops().get(b.next);
+        var station=data.stations.get(stop.station());
+        boolean destinationChanged=b.destination!=null&&!b.destination.settings().equals(station.settings());
+        if(destinationChanged){
+            b.flight.restart();b.headingStop=-1;b.headingPhase=null;b.bestError=Double.POSITIVE_INFINITY;b.stalled=0;
+            b.orientation.set(HeadingGuidance.upright(sub.logicalPose().orientation()));data.setDirty();
+        }
+        b.destination=station;
+        var handle=RigidBodyHandle.of(sub);
+        var omega=handle.getAngularVelocity(new Vector3d());
+        var massCenter=sub.logicalPose().transformPosition(new Vector3d(sub.getMassTracker().getCenterOfMass()));
+        var velocity=omega.cross(new Vector3d(point).sub(massCenter),new Vector3d()).add(handle.getLinearVelocity(new Vector3d()));
+        var observed=b.arrivalMotion.sample(point,sub.logicalPose().orientation(),level.getGameTime(),velocity,omega);
+        control.observeNavigationMotion(observed.velocity(),observed.omega());
+        boolean orientationChanged=orient(b,station,point);
+        double angularError=HeadingGuidance.error(sub.logicalPose().orientation(),b.orientation);
+        var step=b.flight.tick(point,observed.velocity(),observed.omega(),b.route.cruiseHeight(),station.target(),stop.waitTicks(),
+                b.forward!=null,angularError<=ATTITUDE_TOLERANCE);
+        b.status=step.status();b.waited=b.flight.waited();b.error=point.distance(step.target());
+        orientationChanged|=orient(b,station,point);
+        angularError=HeadingGuidance.error(sub.logicalPose().orientation(),b.orientation);
+        if(step.phaseChanged()) { b.bestError=Double.POSITIVE_INFINITY;b.stalled=0;data.setDirty(); }
+        double progressError=Math.max(b.error,angularError*4);
+        boolean atTarget=b.error<=POSITION_TOLERANCE&&angularError<=ATTITUDE_TOLERANCE;
+        if(atTarget||progressError<b.bestError-0.01) { b.bestError=progressError;b.stalled=0; } else b.stalled++;
+        if(b.stalled>1200&&!atTarget) { control.stopCockpit();b.fault="NO_PROGRESS_OR_INSUFFICIENT_THRUST";b.status="STOPPED";data.setDirty();return; }
+        if(step.arrived()) {
+            // Loaded-only: never wake a station's chunk or queue a stale redstone pulse.
+            var entity=NavigationAccess.entity(level,station.pos());
+            if(entity instanceof com.vicoleagues.sablehorizon.cockpit.MachineInfoBlockEntity info)info.vehicleArrived(station.id());
+            data.setDirty();
+        }
+        if(step.departed()) {
+            b.next=(b.next+1)%b.route.stops().size();b.flight.restart();b.waited=0;
+            b.headingStop=-1;b.headingPhase=null;b.destination=null;
+            b.bestError=Double.POSITIVE_INFINITY;b.stalled=0;b.status="CLIMBING";data.setDirty();
+        }
+        if(step.phaseChanged()||step.departed()||orientationChanged||destinationChanged||level.getGameTime()%5==0) {
+            var target=b.flight.target(point,b.route.cruiseHeight(),data.stations.get(b.route.stops().get(b.next).station()).target());
+            control.navigateTo(target,b.orientation);
+        }
+    }
+    private static boolean orient(NavigationData.Binding binding,NavigationData.Station station,org.joml.Vector3dc point){
+        var phase=binding.flight.phase();
+        if(binding.forward==null||binding.headingStop==binding.next&&binding.headingPhase==phase)return false;
+        // Turns are entered only after reaching their holding point. Climb keeps
+        // the previous station heading; descent keeps the arrival heading.
+        switch(phase){
+            case ALIGNING_DEPARTURE -> binding.orientation.set(HeadingGuidance.orientation(binding.forward,station.target().sub(point),binding.orientation));
+            case ALIGNING_ARRIVAL -> binding.orientation.set(HeadingGuidance.orientation(binding.forward,station.settings().heading(),binding.orientation));
+            case CRUISING -> {
+                // A restored cruising leg may not have a cached phase yet.
+                if(binding.headingPhase==null)binding.orientation.set(HeadingGuidance.orientation(binding.forward,station.target().sub(point),binding.orientation));
+            }
+            case DESCENDING,HOLDING -> {
+                if(binding.headingPhase==null)binding.orientation.set(HeadingGuidance.orientation(binding.forward,station.settings().heading(),binding.orientation));
+            }
+            case CLIMBING -> { }
+        }
+        binding.headingStop=binding.next;binding.headingPhase=phase;return true;
+    }
+}

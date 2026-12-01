@@ -1,0 +1,39 @@
+{
+  "date": "2026-12-01",
+  "status": "Integrated into unbuilt working source; no game visual acceptance",
+  "artwork": "Existing approved image_gen v1 outputs; no new art generation",
+  "import": "sips resample to power-of-two dimensions; original files preserved",
+  "models": "tools/generate_block_models.py",
+  "assets": [
+    {
+      "source": "design/blocks/v1/blaze_cockpit-texture-atlas-v1.png",
+      "source_sha256": "3b7b8a3dc44d53c9f0850f88287296c299a960a1e08256415c21cc68a5f66322",
+      "resource": "source/src/main/resources/assets/sablehorizon/textures/block/blaze_cockpit_atlas.png",
+      "resource_sha256": "c316dd986b246c159d44499b688083746c790af79bb207225f695e13e140ab0d",
+      "width_height": [
+        512,
+        512
+      ]
+    },
+    {
+      "source": "design/blocks/v1/radar_scanner-texture-atlas-v1.png",
+      "source_sha256": "1c90edc1638c17f844974a827a944483c85370162bdf80d051e8e725f20b655d",
+      "resource": "source/src/main/resources/assets/sablehorizon/textures/block/radar_scanner_atlas.png",
+      "resource_sha256": "ff13e651c597c4a04ba30473bb28f8ee8f22b4e4b90331553ec4b97ee9942dca",
+      "width_height": [
+        512,
+        512
+      ]
+    },
+    {
+      "source": "design/blocks/v1/vehicle_station-texture-atlas-v1.png",
+      "source_sha256": "f256224fe33f9591fefa7678e39166565899c3e52c9bbb6f45861c13182f901d",
+      "resource": "source/src/main/resources/assets/sablehorizon/textures/block/vehicle_station_atlas.png",
+      "resource_sha256": "ba83dd74f2ec366c6f9b1f50c13efe43e58df6ae8ae10cbdc021b1a835848579",
+      "width_height": [
+        512,
+        512
+      ]
+    }
+  ]
+}

@@ -1,0 +1,88 @@
+package com.vicoleagues.sablehorizon.navigation;
+
+import net.minecraft.nbt.CompoundTag;
+import org.joml.Vector3d;
+import org.joml.Vector3dc;
+
+/** One server-tick state machine per leg. No world access or direct body mutation. */
+public final class FlightLeg {
+    public enum Phase { CLIMBING, ALIGNING_DEPARTURE, CRUISING, ALIGNING_ARRIVAL, DESCENDING, HOLDING }
+    public record Step(Vector3d target, String status, boolean arrived, boolean departed, boolean phaseChanged) {}
+    private Phase phase=Phase.CLIMBING;
+    private double departureX=Double.NaN,departureZ=Double.NaN;
+    private int stable,waited;
+    public Phase phase() { return phase; }
+    public int waited() { return waited; }
+    public void restart() { phase=Phase.CLIMBING;departureX=departureZ=Double.NaN;stable=waited=0; }
+    public Vector3d target(Vector3dc point,int cruiseY,Vector3dc dock) {
+        if(!Double.isFinite(departureX+departureZ)) { departureX=point.x();departureZ=point.z(); }
+        return switch(phase) {
+            case CLIMBING,ALIGNING_DEPARTURE -> new Vector3d(departureX,cruiseY,departureZ);
+            case CRUISING,ALIGNING_ARRIVAL -> new Vector3d(dock.x(),cruiseY,dock.z());
+            case DESCENDING,HOLDING -> new Vector3d(dock);
+        };
+    }
+    public Step tick(Vector3dc point,Vector3dc velocity,Vector3dc omega,int cruiseY,Vector3dc dock,int waitTicks) {
+        return tick(point,velocity,omega,cruiseY,dock,waitTicks,false,true);
+    }
+    public Step tick(Vector3dc point,Vector3dc velocity,Vector3dc omega,int cruiseY,Vector3dc dock,int waitTicks,
+            boolean headingRequired,boolean attitudeSettled) {
+        if(!point.isFinite()||!velocity.isFinite()||!omega.isFinite()||!dock.isFinite())throw new IllegalArgumentException("INVALID_FLIGHT_STATE");
+        if(cruiseY<dock.y())throw new IllegalArgumentException("巡航高度必须不低于所有站点的停靠高度");
+        Phase previous=phase;boolean arrived=false,departed=false;
+        boolean settled=point.distance(target(point,cruiseY,dock))<=NavigationService.POSITION_TOLERANCE
+                &&velocity.length()<=NavigationService.SPEED_TOLERANCE&&omega.length()<0.05&&attitudeSettled;
+        stable=settled?Math.min(20,stable+1):0;
+        switch(phase) {
+            case CLIMBING,ALIGNING_DEPARTURE,CRUISING,ALIGNING_ARRIVAL -> {
+                if(stable>=5) {
+                    phase=switch(phase){
+                        case CLIMBING -> headingRequired?Phase.ALIGNING_DEPARTURE:Phase.CRUISING;
+                        case ALIGNING_DEPARTURE -> Phase.CRUISING;
+                        case CRUISING -> headingRequired?Phase.ALIGNING_ARRIVAL:Phase.DESCENDING;
+                        case ALIGNING_ARRIVAL -> Phase.DESCENDING;
+                        default -> throw new IllegalStateException("无效航段阶段");
+                    };
+                    stable=0;
+                }
+            }
+            case DESCENDING -> {
+                if(stable>=20) { phase=Phase.HOLDING;arrived=true;waited=0;departed=waitTicks==0; }
+            }
+            case HOLDING -> {
+                // Arrival is an edge, never repeated when a docked vehicle drifts and settles again.
+                waited=stable>=20?waited+1:0;
+                departed=stable>=20&&waited>=waitTicks;
+            }
+        }
+        String status=switch(phase) {
+            case CLIMBING -> "CLIMBING";
+            case ALIGNING_DEPARTURE -> "ALIGNING_DEPARTURE";
+            case CRUISING -> "CRUISING";
+            case ALIGNING_ARRIVAL -> "ALIGNING_ARRIVAL";
+            case DESCENDING -> "DESCENDING";
+            case HOLDING -> stable>=20?"AT_STATION":"APPROACHING";
+        };
+        return new Step(target(point,cruiseY,dock),status,arrived,departed,previous!=phase);
+    }
+    public CompoundTag save() {
+        var tag=new CompoundTag();tag.putInt("Schema",2);tag.putString("Phase",phase.name());tag.putInt("Waited",waited);
+        if(Double.isFinite(departureX+departureZ)) { tag.putDouble("DepartureX",departureX);tag.putDouble("DepartureZ",departureZ); }
+        return tag;
+    }
+    public static FlightLeg load(CompoundTag tag) {
+        var leg=new FlightLeg();
+        // Older legs had no departure/arrival turn gates. Re-enter safely from
+        // the current location rather than descending with a new heading target.
+        if(tag.getInt("Schema")<2)return leg;
+        try { leg.phase=Phase.valueOf(tag.getString("Phase")); }
+        catch(IllegalArgumentException ignored) { return leg; }
+        if(tag.contains("DepartureX")&&tag.contains("DepartureZ")) {
+            leg.departureX=tag.getDouble("DepartureX");leg.departureZ=tag.getDouble("DepartureZ");
+            if(!Double.isFinite(leg.departureX+leg.departureZ)) { leg.restart();return leg; }
+        } else { leg.restart();return leg; }
+        leg.waited=Math.clamp(tag.getInt("Waited"),0,NavigationRoute.MAX_WAIT_TICKS);
+        // Stabilization is measured again after loading; HOLDING does not generate another arrival.
+        return leg;
+    }
+}
