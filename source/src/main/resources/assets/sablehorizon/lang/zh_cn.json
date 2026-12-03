@@ -109,7 +109,7 @@
   "sablehorizon.ui.vehicle_named": "载具名称已保存",
   "sablehorizon.ui.cockpit_back": "载具信息",
   "sablehorizon.ui.cockpit_pd_saved": "驾驶室 PD 已生效",
-  "sablehorizon.ui.cockpit_pd_hint": "即时生效并独立保存；驾驶室设置优先于时刻表 PD",
+  "sablehorizon.ui.cockpit_pd_hint": "保存后控制当前载具；独立于时刻表，自稳期间暂缓应用",
   "sablehorizon.ui.not_assembled": "驾驶室尚未装配，装配后可命名载具；PD 可预先设置",
   "sablehorizon.ui.cockpit_position": "位置  %s",
   "sablehorizon.ui.cockpit_speed": "速度  %s 格/秒",
@@ -145,5 +145,13 @@
   "sablehorizon.guide.navigation_schedule.1": "手持右键编辑路线；右键站点按顺序追加，至少两个不同位置。",
   "sablehorizon.guide.navigation_schedule.2": "右键已装配载具以绑定循环航班，装配一个驾驶室与所需引擎。",
   "sablehorizon.guide.navigation_schedule.3": "设置巡航高度、航速、加速度与四组 PD；巡航高度不低于停靠点。",
-  "sablehorizon.guide.navigation_schedule.4": "修改时刻表后重新绑定生效；驾驶室 PD 可即时调整。"
+  "sablehorizon.guide.navigation_schedule.4": "修改时刻表后重新绑定生效；驾驶室 PD 可即时调整。",
+  "sablehorizon.ui.pid_source.template": "来源：时刻表初始模板（本页修改不会即时影响飞行）",
+  "sablehorizon.ui.pid_source.schedule": "当前来源：绑定时的时刻表副本",
+  "sablehorizon.ui.pid_source.cockpit": "当前来源：本驾驶室保存的 PD",
+  "sablehorizon.ui.pid_source.default": "当前来源：默认 PD（尚未绑定）",
+  "sablehorizon.ui.pid_source.recovery": "当前来源：自稳保护临时参数（不改保存值）",
+  "sablehorizon.ui.schedule_pd_hint": "重新绑定才更新模板；已保存驾驶室 PD 的载具仍用驾驶室值",
+  "sablehorizon.ui.cockpit_pd_saved_recovery": "PD 已保存，将在自稳保护结束后应用",
+  "sablehorizon.navigation.state.RECOVERING": "自稳恢复中"
 }

@@ -19,7 +19,7 @@ import org.joml.Vector3d;
 /** Metadata and navigation only: no chunk loading, world entity ticks, or body teleportation. */
 public final class NavigationService {
     private static final java.util.Map<ServerLevel,Boolean> OBSERVED=new java.util.WeakHashMap<>();
-    public static final double POSITION_TOLERANCE=1.0, SPEED_TOLERANCE=0.05;
+    public static final double POSITION_TOLERANCE=1.0, SPEED_TOLERANCE=0.2;
     public static final double ATTITUDE_TOLERANCE=Math.toRadians(1);
     private NavigationService() {}
     public static String vehicleName(ServerSubLevel sub) {
@@ -80,6 +80,7 @@ public final class NavigationService {
         var raw=SubLevelContainer.getContainer(level).getSubLevel(vehicle);
         if(raw instanceof ServerSubLevel sub&&cockpit(sub) instanceof CockpitControl control)control.stopCockpit();
         binding.paused=paused;binding.bestError=Double.POSITIVE_INFINITY;binding.stalled=0;binding.stable=0;binding.waited=0;
+        binding.recovery.clear();
         if(!paused)binding.flight.restart();data.setDirty();
     }
     public static void tick(ServerLevel level) {
@@ -145,8 +146,6 @@ public final class NavigationService {
         if(cab==null) { b.status="NO_COCKPIT";return; }
         var control=(CockpitControl)cab;
         if(!control.supportsNavigation()) { b.status="CONTROL_UNAVAILABLE";return; }
-        control.configureNavigation(b.route.maxSpeed(),b.route.maxAcceleration());
-        control.configureNavigationPid(control.tuning().effective(b.route.pid()));
         if(b.headingScan==Long.MIN_VALUE||level.getGameTime()-b.headingScan>=20){
             var markers=HeadingGuidance.scan(sub);b.headingScan=level.getGameTime();
             if(markers.conflict()){
@@ -175,18 +174,33 @@ public final class NavigationService {
         var observed=b.arrivalMotion.sample(point,sub.logicalPose().orientation(),level.getGameTime(),velocity,omega);
         b.speed = observed.velocity().length();
         control.observeNavigationMotion(observed.velocity(),observed.omega());
+        boolean wasRecovering=b.recovery.active();
+        b.recovery.tick(point,observed.velocity(),sub.logicalPose().orientation(),observed.omega());
+        if(wasRecovering!=b.recovery.active()){
+            b.flight.resetStability();b.bestError=Double.POSITIVE_INFINITY;b.stalled=0;data.setDirty();
+        }
+        if(b.recovery.active()){
+            recover(control,b);return;
+        }
+        control.configureNavigation(b.route.maxSpeed(),b.route.maxAcceleration());
+        control.configureNavigationPid(control.tuning().effective(b.route.pid()));
         boolean orientationChanged=orient(b,station,point);
         double angularError=HeadingGuidance.error(sub.logicalPose().orientation(),b.orientation);
         var step=b.flight.tick(point,observed.velocity(),observed.omega(),b.route.cruiseHeight(),station.target(),stop.waitTicks(),
-                b.forward!=null,angularError<=ATTITUDE_TOLERANCE);
+                b.forward!=null,angularError);
         b.status=step.status();b.waited=b.flight.waited();b.error=point.distance(step.target());
         orientationChanged|=orient(b,station,point);
         angularError=HeadingGuidance.error(sub.logicalPose().orientation(),b.orientation);
         if(step.phaseChanged()) { b.bestError=Double.POSITIVE_INFINITY;b.stalled=0;data.setDirty(); }
-        double progressError=Math.max(b.error,angularError*4);
-        boolean atTarget=b.error<=POSITION_TOLERANCE&&angularError<=ATTITUDE_TOLERANCE;
-        if(atTarget||progressError<b.bestError-0.01) { b.bestError=progressError;b.stalled=0; } else b.stalled++;
-        if(b.stalled>1200&&!atTarget) { control.stopCockpit();b.fault="NO_PROGRESS_OR_INSUFFICIENT_THRUST";b.status="STOPPED";data.setDirty();return; }
+        double progressError=Math.max(Math.max(b.error,angularError*4),Math.max(b.speed,observed.omega().length()*4));
+        boolean atTarget=b.flight.settled(point,observed.velocity(),observed.omega(),b.route.cruiseHeight(),station.target(),angularError);
+        // Briefly touching the tolerance envelope must not hide endless oscillation.
+        // A completed phase resets this above; stable station waiting is genuine progress too.
+        if(b.status.equals("AT_STATION")||progressError<b.bestError-0.01) { b.bestError=progressError;b.stalled=0; } else b.stalled++;
+        if(b.stalled>1200&&!atTarget) {
+            b.recovery.start(point,sub.logicalPose().orientation());b.flight.resetStability();
+            b.bestError=Double.POSITIVE_INFINITY;b.stalled=0;recover(control,b);data.setDirty();return;
+        }
         if(step.arrived()) {
             // Loaded-only: never wake a station's chunk or queue a stale redstone pulse.
             var entity=NavigationAccess.entity(level,station.pos());
@@ -198,10 +212,19 @@ public final class NavigationService {
             b.headingStop=-1;b.headingPhase=null;b.destination=null;
             b.bestError=Double.POSITIVE_INFINITY;b.stalled=0;b.status="CLIMBING";data.setDirty();
         }
-        if(step.phaseChanged()||step.departed()||orientationChanged||destinationChanged||level.getGameTime()%5==0) {
+        if(wasRecovering||step.phaseChanged()||step.departed()||orientationChanged||destinationChanged||level.getGameTime()%5==0) {
             var target=b.flight.target(point,b.route.cruiseHeight(),data.stations.get(b.route.stops().get(b.next).station()).target());
             control.navigateTo(target,b.orientation);
         }
+    }
+    private static void recover(CockpitControl control,NavigationData.Binding binding){
+        binding.status="RECOVERING";
+        binding.error=new Vector3d(binding.x,binding.y,binding.z).distance(binding.recovery.target());
+        // Temporary conservative gains never overwrite either saved PD source.
+        control.configureNavigationPid(NavigationPidSettings.DEFAULT);
+        // Restrict return speed, but retain the configured braking budget while the hull is drifting.
+        control.configureNavigation(Math.min(binding.route.maxSpeed(),1),binding.route.maxAcceleration());
+        control.navigateTo(binding.recovery.target(),binding.recovery.orientation());
     }
     private static boolean orient(NavigationData.Binding binding,NavigationData.Station station,org.joml.Vector3dc point){
         var phase=binding.flight.phase();

@@ -12,6 +12,10 @@ public final class CockpitTuning {
         return override == null ? routeSettings : override;
     }
 
+    public String source(boolean bound) {
+        return override!=null?"cockpit":bound?"schedule":"default";
+    }
+
     public void set(NavigationPidSettings settings) {
         override = java.util.Objects.requireNonNull(settings);
     }

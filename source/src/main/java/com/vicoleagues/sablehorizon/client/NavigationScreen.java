@@ -28,6 +28,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 public final class NavigationScreen extends AbstractContainerScreen<NavigationMenu> {
     private EditBox name,wait,cruise,speed,acceleration,dockHeight,dockYaw;
     private boolean flightSettings,pidSettings;
+    private String pidSource="";
     private final EditBox[][] pidInputs=new EditBox[NavigationPidSettings.LOOP_COUNT][NavigationPidSettings.TERM_COUNT];
     private static final String[] PID_LOOPS={"altitude","speed","heading","tilt"};
     private static final String[] PID_TERMS={"p","d"};
@@ -123,6 +124,7 @@ public final class NavigationScreen extends AbstractContainerScreen<NavigationMe
     private int pidRowSpacing(){return Math.min(34,Math.max(20,(imageHeight-146)/NavigationPidSettings.LOOP_COUNT));}
     private int pidSaveY(){return 64+pidRowSpacing()*NavigationPidSettings.LOOP_COUNT+6;}
     private void initPidSettings(){
+        pidSource=currentPidSource();
         var settings=NavigationPidSettings.load(menu.display.getCompound("Pid"));
         for(int row=0;row<NavigationPidSettings.LOOP_COUNT;row++){
             for(int term=0;term<NavigationPidSettings.TERM_COUNT;term++){
@@ -154,6 +156,14 @@ public final class NavigationScreen extends AbstractContainerScreen<NavigationMe
         for(int row=0;row<NavigationPidSettings.LOOP_COUNT;row++){
             var gains=settings.loop(row);double[] values={gains.p(),gains.d()};
             for(int term=0;term<NavigationPidSettings.TERM_COUNT;term++)pidInputs[row][term].setValue(String.format(Locale.ROOT,"%.3f",values[term]));
+        }
+    }
+    private String currentPidSource(){return menu.kind==NavigationMenu.COCKPIT?menu.display.getString("PidSource"):"template";}
+    @Override protected void containerTick(){
+        super.containerTick();
+        if(pidSettings&&!pidSource.equals(currentPidSource())){
+            pidSource=currentPidSource();
+            fillPidInputs(NavigationPidSettings.load(menu.display.getCompound("Pid")));
         }
     }
     private EditBox decimalInput(int y,String key,double value){
@@ -194,8 +204,8 @@ public final class NavigationScreen extends AbstractContainerScreen<NavigationMe
                 Component.translatable("sablehorizon.ui.pid."+PID_TERMS[term]).getString(),pidInputStart()+term*pidCellWidth(),51,pidCellWidth()-8,0xffddbf79);
         for(int row=0;row<NavigationPidSettings.LOOP_COUNT;row++)text(graphics,
                 Component.translatable("sablehorizon.ui.pid."+PID_LOOPS[row]).getString(),16,69+row*pidRowSpacing(),pidInputStart()-24,0xffe2d5b7);
-        text(graphics,Component.translatable("sablehorizon.ui.pid_outer_hint").getString(),16,pidSaveY()+28,imageWidth-32,0xffaaaaaa);
-        text(graphics,Component.translatable(menu.kind==NavigationMenu.COCKPIT?"sablehorizon.ui.cockpit_pd_hint":"sablehorizon.ui.rebind_hint").getString(),16,pidSaveY()+40,imageWidth-32,0xffaaaaaa);
+        text(graphics,Component.translatable("sablehorizon.ui.pid_source."+currentPidSource()).getString(),16,pidSaveY()+28,imageWidth-32,0xff86d6bb);
+        text(graphics,Component.translatable(menu.kind==NavigationMenu.COCKPIT?"sablehorizon.ui.cockpit_pd_hint":"sablehorizon.ui.schedule_pd_hint").getString(),16,pidSaveY()+40,imageWidth-32,0xffaaaaaa);
     }
     private void drawCockpit(GuiGraphics graphics) {
         var data=menu.display;

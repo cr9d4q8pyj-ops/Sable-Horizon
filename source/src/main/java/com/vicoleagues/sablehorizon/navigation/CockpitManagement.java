@@ -20,7 +20,10 @@ final class CockpitManagement {
         out.putBoolean("Assembled", sub != null);
         out.putBoolean("Editable", player.getAbilities().mayBuild
                 && (binding == null || binding.owner.equals(player.getUUID()) || player.hasPermissions(2)));
-        out.put("Pid", control.tuning().effective(binding == null ? NavigationPidSettings.DEFAULT : binding.route.pid()).save());
+        boolean recovering=binding!=null&&binding.recovery.active();
+        out.put("Pid", (recovering?NavigationPidSettings.DEFAULT:
+                control.tuning().effective(binding == null ? NavigationPidSettings.DEFAULT : binding.route.pid())).save());
+        out.putString("PidSource",recovering?"recovery":control.tuning().source(binding!=null));
         out.putBoolean("Available", control.supportsNavigation());
         out.putInt("Detected", telemetry.detected());
         out.putInt("Controlled", telemetry.controlled());
@@ -66,10 +69,11 @@ final class CockpitManagement {
         }
         if (action == NavigationMenu.PID_SETTINGS) {
             var settings = NavigationPidSettings.parse(text);
-            control.configureNavigationPid(settings);
+            boolean recovering=binding!=null&&binding.recovery.active();
+            if(!recovering)control.configureNavigationPid(settings);
             control.tuning().set(settings);
             entity.setChanged();
-            return "sablehorizon.ui.cockpit_pd_saved";
+            return recovering?"sablehorizon.ui.cockpit_pd_saved_recovery":"sablehorizon.ui.cockpit_pd_saved";
         }
         throw new IllegalArgumentException("未知驾驶室操作");
     }

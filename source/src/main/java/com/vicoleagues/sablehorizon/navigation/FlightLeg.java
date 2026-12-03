@@ -6,6 +6,9 @@ import org.joml.Vector3dc;
 
 /** One server-tick state machine per leg. No world access or direct body mutation. */
 public final class FlightLeg {
+    public static final double TRANSIT_SPEED_TOLERANCE=0.5;
+    public static final double TRANSIT_ATTITUDE_TOLERANCE=Math.toRadians(5);
+    private static final double TRANSIT_ANGULAR_SPEED_TOLERANCE=0.1,DOCK_ANGULAR_SPEED_TOLERANCE=0.05;
     public enum Phase { CLIMBING, ALIGNING_DEPARTURE, CRUISING, ALIGNING_ARRIVAL, DESCENDING, HOLDING }
     public record Step(Vector3d target, String status, boolean arrived, boolean departed, boolean phaseChanged) {}
     private Phase phase=Phase.CLIMBING;
@@ -13,6 +16,7 @@ public final class FlightLeg {
     private int stable,waited;
     public Phase phase() { return phase; }
     public int waited() { return waited; }
+    public void resetStability(){stable=0;}
     public void restart() { phase=Phase.CLIMBING;departureX=departureZ=Double.NaN;stable=waited=0; }
     public Vector3d target(Vector3dc point,int cruiseY,Vector3dc dock) {
         if(!Double.isFinite(departureX+departureZ)) { departureX=point.x();departureZ=point.z(); }
@@ -23,15 +27,15 @@ public final class FlightLeg {
         };
     }
     public Step tick(Vector3dc point,Vector3dc velocity,Vector3dc omega,int cruiseY,Vector3dc dock,int waitTicks) {
-        return tick(point,velocity,omega,cruiseY,dock,waitTicks,false,true);
+        return tick(point,velocity,omega,cruiseY,dock,waitTicks,false,0);
     }
     public Step tick(Vector3dc point,Vector3dc velocity,Vector3dc omega,int cruiseY,Vector3dc dock,int waitTicks,
-            boolean headingRequired,boolean attitudeSettled) {
+            boolean headingRequired,double angularError) {
         if(!point.isFinite()||!velocity.isFinite()||!omega.isFinite()||!dock.isFinite())throw new IllegalArgumentException("INVALID_FLIGHT_STATE");
+        if(!Double.isFinite(angularError)||angularError<0)throw new IllegalArgumentException("INVALID_FLIGHT_ATTITUDE");
         if(cruiseY<dock.y())throw new IllegalArgumentException("巡航高度必须不低于所有站点的停靠高度");
         Phase previous=phase;boolean arrived=false,departed=false;
-        boolean settled=point.distance(target(point,cruiseY,dock))<=NavigationService.POSITION_TOLERANCE
-                &&velocity.length()<=NavigationService.SPEED_TOLERANCE&&omega.length()<0.05&&attitudeSettled;
+        boolean settled=settled(point,velocity,omega,cruiseY,dock,angularError);
         stable=settled?Math.min(20,stable+1):0;
         switch(phase) {
             case CLIMBING,ALIGNING_DEPARTURE,CRUISING,ALIGNING_ARRIVAL -> {
@@ -51,7 +55,8 @@ public final class FlightLeg {
             }
             case HOLDING -> {
                 // Arrival is an edge, never repeated when a docked vehicle drifts and settles again.
-                waited=stable>=20?waited+1:0;
+                // Drift pauses the dwell clock; it must not erase time already spent at the station.
+                if(stable>=20)waited=Math.min(NavigationRoute.MAX_WAIT_TICKS,waited+1);
                 departed=stable>=20&&waited>=waitTicks;
             }
         }
@@ -64,6 +69,14 @@ public final class FlightLeg {
             case HOLDING -> stable>=20?"AT_STATION":"APPROACHING";
         };
         return new Step(target(point,cruiseY,dock),status,arrived,departed,previous!=phase);
+    }
+    /** Transit gates allow residual motion while control keeps correcting to the same precise target. */
+    public boolean settled(Vector3dc point,Vector3dc velocity,Vector3dc omega,int cruiseY,Vector3dc dock,double angularError) {
+        boolean docking=phase==Phase.DESCENDING||phase==Phase.HOLDING;
+        return point.distance(target(point,cruiseY,dock))<=NavigationService.POSITION_TOLERANCE
+                &&velocity.length()<=(docking?NavigationService.SPEED_TOLERANCE:TRANSIT_SPEED_TOLERANCE)
+                &&omega.length()<=(docking?DOCK_ANGULAR_SPEED_TOLERANCE:TRANSIT_ANGULAR_SPEED_TOLERANCE)
+                &&angularError<=(docking?NavigationService.ATTITUDE_TOLERANCE:TRANSIT_ATTITUDE_TOLERANCE);
     }
     public CompoundTag save() {
         var tag=new CompoundTag();tag.putInt("Schema",2);tag.putString("Phase",phase.name());tag.putInt("Waited",waited);

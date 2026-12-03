@@ -38,6 +38,7 @@ public final class NavigationData extends SavedData {
         public final NavigationRoute route;
         public int next, waited, stable;
         public FlightLeg flight=new FlightLeg();
+        public final FlightRecovery recovery=new FlightRecovery();
         public boolean paused;
         public double x, y, z, error;
         public transient double speed;
@@ -95,6 +96,7 @@ public final class NavigationData extends SavedData {
             t.putString("Dimension",b.dimension); t.put("Route",b.route.save()); t.putInt("Next",b.next); t.putInt("Waited",b.waited);
             t.putBoolean("Paused",b.paused);
             t.put("FlightLeg",b.flight.save());
+            t.put("Recovery",b.recovery.save());
             if(b.forward!=null)t.putString("Forward",b.forward.getName());
             if(b.destination!=null){
                 var destination=new CompoundTag();destination.putUUID("Station",b.destination.id());b.destination.settings().save(destination);t.put("Destination",destination);
@@ -120,6 +122,7 @@ public final class NavigationData extends SavedData {
             b.next=Math.floorMod(t.getInt("Next"),b.route.stops().size());b.waited=Math.clamp(t.getInt("Waited"),0,NavigationRoute.MAX_WAIT_TICKS);
             b.paused=t.getBoolean("Paused");
             if(t.contains("FlightLeg",Tag.TAG_COMPOUND))b.flight=FlightLeg.load(t.getCompound("FlightLeg"));
+            b.recovery.load(t.getCompound("Recovery"));
             if(t.contains("Forward")){
                 var forward=net.minecraft.core.Direction.byName(t.getString("Forward"));
                 if(forward!=null&&forward.getAxis()!=net.minecraft.core.Direction.Axis.Y)b.forward=forward;

@@ -109,7 +109,7 @@
   "sablehorizon.ui.vehicle_named": "Vehicle name saved",
   "sablehorizon.ui.cockpit_back": "Vehicle details",
   "sablehorizon.ui.cockpit_pd_saved": "Cockpit PD applied",
-  "sablehorizon.ui.cockpit_pd_hint": "Applies immediately. Cockpit settings override schedule PD.",
+  "sablehorizon.ui.cockpit_pd_hint": "Save for this vehicle; separate from schedule, deferred during recovery",
   "sablehorizon.ui.not_assembled": "Assemble the vehicle to name it. PD can be set in advance.",
   "sablehorizon.ui.cockpit_position": "Position  %s",
   "sablehorizon.ui.cockpit_speed": "Speed  %s blocks/s",
@@ -145,5 +145,13 @@
   "sablehorizon.guide.navigation_schedule.1": "Right-click to edit. Right-click stations to append at least two distinct locations.",
   "sablehorizon.guide.navigation_schedule.2": "Right-click an assembled vehicle to bind a cyclic flight with one cockpit and engines.",
   "sablehorizon.guide.navigation_schedule.3": "Set cruise height, speed, acceleration and PD. Cruise height must reach all dock points.",
-  "sablehorizon.guide.navigation_schedule.4": "Rebind after editing this schedule. Cockpit PD can be adjusted live."
+  "sablehorizon.guide.navigation_schedule.4": "Rebind after editing this schedule. Cockpit PD can be adjusted live.",
+  "sablehorizon.ui.pid_source.template": "Source: initial schedule template (edits do not affect a live flight)",
+  "sablehorizon.ui.pid_source.schedule": "Active source: schedule copy captured when bound",
+  "sablehorizon.ui.pid_source.cockpit": "Active source: PD saved in this cockpit",
+  "sablehorizon.ui.pid_source.default": "Active source: default PD (not bound)",
+  "sablehorizon.ui.pid_source.recovery": "Active source: temporary recovery PD (saved values unchanged)",
+  "sablehorizon.ui.schedule_pd_hint": "Rebind to update the template; saved cockpit PD still takes priority",
+  "sablehorizon.ui.cockpit_pd_saved_recovery": "PD saved; applies when self-stabilization ends",
+  "sablehorizon.navigation.state.RECOVERING": "Self-stabilizing"
 }
