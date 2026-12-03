@@ -2,6 +2,8 @@ package com.vicoleagues.sablehorizon.cockpit;
 
 /** Server commands and later navigation inputs share this entry point. */
 public interface CockpitControl {
+    CockpitTuning tuning();
+    default CockpitTelemetry telemetry() { return CockpitTelemetry.INITIAL; }
     void cockpitTick();
     String cockpitStatus();
     void requestWrench(double[] force, double[] torque);

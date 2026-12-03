@@ -19,9 +19,13 @@ import org.joml.Vector3d;
 /** Metadata and navigation only: no chunk loading, world entity ticks, or body teleportation. */
 public final class NavigationService {
     private static final java.util.Map<ServerLevel,Boolean> OBSERVED=new java.util.WeakHashMap<>();
-    public static final double POSITION_TOLERANCE=0.05, SPEED_TOLERANCE=0.05;
-    public static final double ATTITUDE_TOLERANCE=Math.toRadians(3);
+    public static final double POSITION_TOLERANCE=1.0, SPEED_TOLERANCE=0.05;
+    public static final double ATTITUDE_TOLERANCE=Math.toRadians(1);
     private NavigationService() {}
+    public static String vehicleName(ServerSubLevel sub) {
+        String name = sub.getName();
+        return name == null || name.isBlank() ? "载具 " + sub.getUniqueId().toString().substring(0, 8) : name.substring(0, Math.min(128, name.length()));
+    }
     public static Vector3d cockpitPosition(ServerSubLevel sub, BlockEntity cab) {
         var p=cab.getBlockPos();
         return sub.logicalPose().transformPosition(new Vector3d(p.getX()+0.5,p.getY()+0.5,p.getZ()+0.5));
@@ -49,6 +53,7 @@ public final class NavigationService {
         if(HeadingGuidance.scan(sub).conflict())throw new IllegalStateException("看这里方向冲突：请让所有箭头指向同一前方");
         if(cab instanceof CockpitControl control) control.stopCockpit();
         var binding=new NavigationData.Binding(sub.getUniqueId(),owner,schedule,dimension,route);
+        binding.vehicleName = vehicleName(sub);
         binding.orientation.set(HeadingGuidance.upright(sub.logicalPose().orientation()));
         var previous=data.bindings.put(binding.vehicle,binding);
         try { RetentionManager.anchor(sub); }
@@ -131,6 +136,9 @@ public final class NavigationService {
         if(retained==null) RetentionManager.anchor(sub);
         if(sub.getLastSerializationPointer()!=null) b.pointer=sub.getLastSerializationPointer();
         var point=cab==null?new Vector3d(sub.logicalPose().position()):cockpitPosition(sub,cab);
+        b.sampleTick = level.getGameTime();
+        b.actualOrientation.set(sub.logicalPose().orientation());
+        b.vehicleName = vehicleName(sub);
         b.x=point.x;b.y=point.y;b.z=point.z;
         if(level.getGameTime()%20==0)data.setDirty();
         if(b.paused) { b.status="PAUSED";return; }
@@ -138,7 +146,7 @@ public final class NavigationService {
         var control=(CockpitControl)cab;
         if(!control.supportsNavigation()) { b.status="CONTROL_UNAVAILABLE";return; }
         control.configureNavigation(b.route.maxSpeed(),b.route.maxAcceleration());
-        control.configureNavigationPid(b.route.pid());
+        control.configureNavigationPid(control.tuning().effective(b.route.pid()));
         if(b.headingScan==Long.MIN_VALUE||level.getGameTime()-b.headingScan>=20){
             var markers=HeadingGuidance.scan(sub);b.headingScan=level.getGameTime();
             if(markers.conflict()){
@@ -165,6 +173,7 @@ public final class NavigationService {
         var massCenter=sub.logicalPose().transformPosition(new Vector3d(sub.getMassTracker().getCenterOfMass()));
         var velocity=omega.cross(new Vector3d(point).sub(massCenter),new Vector3d()).add(handle.getLinearVelocity(new Vector3d()));
         var observed=b.arrivalMotion.sample(point,sub.logicalPose().orientation(),level.getGameTime(),velocity,omega);
+        b.speed = observed.velocity().length();
         control.observeNavigationMotion(observed.velocity(),observed.omega());
         boolean orientationChanged=orient(b,station,point);
         double angularError=HeadingGuidance.error(sub.logicalPose().orientation(),b.orientation);

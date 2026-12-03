@@ -40,6 +40,10 @@ public final class NavigationData extends SavedData {
         public FlightLeg flight=new FlightLeg();
         public boolean paused;
         public double x, y, z, error;
+        public transient double speed;
+        public transient long sampleTick = Long.MIN_VALUE;
+        public final transient Quaterniond actualOrientation = new Quaterniond();
+        public String vehicleName = "";
         public String status = "STARTING", fault = "";
         public GlobalSavedSubLevelPointer pointer;
         public Quaterniond orientation = new Quaterniond();
@@ -81,12 +85,13 @@ public final class NavigationData extends SavedData {
     public void removeStation(UUID id) { if (stations.remove(id)!=null) setDirty(); }
     public void removeBinding(UUID id) { if (bindings.remove(id)!=null) setDirty(); }
     @Override public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
-        tag.putInt("Schema",3); var ss=new ListTag(); var bs=new ListTag();
+        tag.putInt("Schema",4); var ss=new ListTag(); var bs=new ListTag();
         for (Station s:stations.values()) {
             var t=new CompoundTag(); t.putUUID("Id",s.id); t.putString("Dimension",s.dimension); t.putLong("Pos",s.pos.asLong()); t.putString("Name",s.name);s.settings.save(t); ss.add(t);
         }
         for (Binding b:bindings.values()) {
             var t=new CompoundTag(); t.putUUID("Vehicle",b.vehicle); t.putUUID("Owner",b.owner); t.putUUID("Schedule",b.schedule);
+            t.putString("VehicleName", b.vehicleName);
             t.putString("Dimension",b.dimension); t.put("Route",b.route.save()); t.putInt("Next",b.next); t.putInt("Waited",b.waited);
             t.putBoolean("Paused",b.paused);
             t.put("FlightLeg",b.flight.save());
@@ -109,6 +114,8 @@ public final class NavigationData extends SavedData {
         } catch(RuntimeException bad) { SableHorizon.LOG.warn("Isolated invalid station entry {}",i); }
         for(int i=0;i<Math.min(bs.size(),MAX_BINDINGS);i++) try {
             var t=bs.getCompound(i);var b=new Binding(t.getUUID("Vehicle"),t.getUUID("Owner"),t.getUUID("Schedule"),t.getString("Dimension"),NavigationRoute.load(t.getCompound("Route")));
+            String name = t.getString("VehicleName");
+            if (name.length() <= 128 && name.chars().noneMatch(c -> Character.isISOControl(c) || c == '§')) b.vehicleName = name;
             if(!b.route.hasTwoStations()) throw new IllegalArgumentException("invalid route");
             b.next=Math.floorMod(t.getInt("Next"),b.route.stops().size());b.waited=Math.clamp(t.getInt("Waited"),0,NavigationRoute.MAX_WAIT_TICKS);
             b.paused=t.getBoolean("Paused");

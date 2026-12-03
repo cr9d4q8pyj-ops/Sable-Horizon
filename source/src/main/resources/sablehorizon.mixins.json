@@ -4,6 +4,14 @@
   "package": "com.vicoleagues.sablehorizon.mixin",
   "plugin": "com.vicoleagues.sablehorizon.compat.SableMixinPlugin",
   "compatibilityLevel": "JAVA_21",
-  "mixins": ["PhysicsChunkTicketManagerMixin", "HoldingChunkMapMixin", "AttachableBoxMixin", "BogeyConnectionMixin"],
-  "injectors": {"defaultRequire": 1}
+  "mixins": [
+    "PhysicsChunkTicketManagerMixin",
+    "HoldingChunkMapMixin",
+    "AttachableBoxMixin",
+    "BogeyConnectionMixin",
+    "PropellerAirflowMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
 }

@@ -27,7 +27,7 @@ java = "\n".join(path.read_text() for path in (root / "source/src/main/java").rg
 literal_keys = set(re.findall(r'Component\.translatable\("(sablehorizon\.[^"]+)"\s*[,)]', java))
 literal_keys |= set(re.findall(r'addButton\("(sablehorizon\.[^"]+)"\s*,', java))
 literal_keys |= {"sablehorizon.direction."+name for name in ("north","east","south","west")}
-literal_keys |= {"sablehorizon.ui.pid."+name for name in ("altitude","horizontal","tilt","heading","p","i","d","p_hint","i_hint","d_hint")}
+literal_keys |= {"sablehorizon.ui.pid."+name for name in ("altitude","speed","tilt","heading","p","d","p_hint","d_hint")}
 states = set(re.findall(r'(?:b|binding)\.status\s*=\s*"([A-Z_]+)"', java))
 literal_keys |= {"sablehorizon.navigation.state." + state for state in states}
 assert not literal_keys - zh.keys(), f"Missing translations: {literal_keys - zh.keys()}"

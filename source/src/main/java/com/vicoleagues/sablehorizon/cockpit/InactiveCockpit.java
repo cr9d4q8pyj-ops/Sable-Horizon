@@ -10,6 +10,16 @@ import java.util.List;
 
 /** Keeps saves loadable when optional flight control is missing or unsupported. */
 public final class InactiveCockpit extends BlockEntity implements CockpitControl, IHaveGoggleInformation {
+    private final CockpitTuning tuning = new CockpitTuning();
+    @Override public CockpitTuning tuning() { return tuning; }
+    @Override protected void saveAdditional(net.minecraft.nbt.CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+        super.saveAdditional(tag, registries);
+        tuning.save(tag);
+    }
+    @Override protected void loadAdditional(net.minecraft.nbt.CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+        super.loadAdditional(tag, registries);
+        tuning.load(tag);
+    }
     public InactiveCockpit(BlockPos pos, BlockState state) { super(CockpitContent.CAB_ENTITY.get(), pos, state); }
     public void cockpitTick() {}
     public String cockpitStatus() { return "烈焰人驾驶室：控制不可用，需要已验证的飞控学 0.6.2"; }

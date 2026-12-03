@@ -56,9 +56,8 @@ public final class CockpitBlock extends BaseEntityBlock implements IRotate, IWre
             }
             return InteractionResult.SUCCESS;
         }
-        if (!level.isClientSide && level.getBlockEntity(pos) instanceof CockpitControl control) {
-            control.cockpitTick();
-            player.displayClientMessage(Component.literal(control.cockpitStatus()), false);
+        if (player instanceof net.minecraft.server.level.ServerPlayer server) {
+            com.vicoleagues.sablehorizon.navigation.NavigationMenus.openCockpit(server, pos);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }

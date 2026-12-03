@@ -21,7 +21,9 @@ public final class SableHorizon {
     public SableHorizon(IEventBus modBus) {
         com.vicoleagues.sablehorizon.cockpit.CockpitContent.register(modBus);
         com.vicoleagues.sablehorizon.navigation.NavigationMenus.register(modBus);
+        com.vicoleagues.sablehorizon.compat.StationDisplaySources.register(modBus);
         modBus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(() -> {
+            com.vicoleagues.sablehorizon.compat.StationDisplaySources.attach();
             if (CompatibilityGate.simurailAvailable) {
                 var rails = new com.vicoleagues.sablehorizon.compat.simurail.SimurailIntegration();
                 rails.register();

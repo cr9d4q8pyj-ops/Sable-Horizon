@@ -4,12 +4,12 @@ import java.util.Objects;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 
-/** Per-schedule outer-loop gains. Radians and seconds are used by attitude loops. */
-public record NavigationPidSettings(Gains altitude, Gains horizontal, Gains tilt, Gains heading) {
+/** Per-schedule height, velocity, heading and attitude tuning; internal position trim is bounded. */
+public record NavigationPidSettings(Gains altitude, Gains speed, Gains tilt, Gains heading) {
     public static final double MAX_GAIN = 100;
-    public static final int LOOP_COUNT = 4, TERM_COUNT = 3;
+    public static final int LOOP_COUNT = 4, TERM_COUNT = 2;
     public static final NavigationPidSettings DEFAULT = new NavigationPidSettings(
-            new Gains(1.6, 0.4, 0), new Gains(1.6, 0.4, 0),
+            new Gains(1.6, 0.4, 0), new Gains(3, 0, 0),
             new Gains(2, 0, 0), new Gains(1.2, 0, 0));
 
     public record Gains(double p, double i, double d) {
@@ -31,35 +31,52 @@ public record NavigationPidSettings(Gains altitude, Gains horizontal, Gains tilt
     }
 
     public NavigationPidSettings {
-        Objects.requireNonNull(altitude); Objects.requireNonNull(horizontal);
+        Objects.requireNonNull(altitude); Objects.requireNonNull(speed);
         Objects.requireNonNull(tilt); Objects.requireNonNull(heading);
+        // Small bounded position trim is internal. Only P and D are user-adjustable.
+        altitude = new Gains(altitude.p(), altitude.p() == 0 ? 0 : 0.4, altitude.d());
+        speed = new Gains(speed.p(), 0, speed.d());
+        tilt = new Gains(tilt.p(), 0, tilt.d());
+        heading = new Gains(heading.p(), 0, heading.d());
     }
     public Gains loop(int index) {
         return switch (index) {
-            case 0 -> altitude; case 1 -> horizontal; case 2 -> tilt; case 3 -> heading;
+            case 0 -> altitude; case 1 -> speed; case 2 -> heading; case 3 -> tilt;
             default -> throw new IllegalArgumentException("未知 PID 控制组");
         };
     }
     public CompoundTag save() {
         var tag = new CompoundTag();
-        tag.put("Altitude", altitude.save()); tag.put("Horizontal", horizontal.save());
+        tag.putInt("ControlVersion", 1);
+        tag.put("Altitude", altitude.save()); tag.put("Speed", speed.save());
         tag.put("Tilt", tilt.save()); tag.put("Heading", heading.save());
         return tag;
     }
     public static NavigationPidSettings load(CompoundTag tag) {
         // An absent settings compound is the legacy route format, not zero gains.
         if (tag.isEmpty()) return DEFAULT;
-        return new NavigationPidSettings(Gains.load(tag.getCompound("Altitude")), Gains.load(tag.getCompound("Horizontal")),
-                Gains.load(tag.getCompound("Tilt")), Gains.load(tag.getCompound("Heading")));
+        boolean legacy = !tag.contains("ControlVersion");
+        if (!legacy && tag.getInt("ControlVersion") != 1)
+            throw new IllegalArgumentException("未知控制参数版本");
+        Gains altitude = Gains.load(tag.getCompound("Altitude"));
+        Gains tilt = Gains.load(tag.getCompound("Tilt"));
+        Gains heading = Gains.load(tag.getCompound("Heading"));
+        Gains speed;
+        if (legacy) {
+            // Old Horizontal gains controlled position, so they cannot tune velocity.
+            Gains.load(tag.getCompound("Horizontal"));
+            speed = DEFAULT.speed();
+        } else speed = Gains.load(tag.getCompound("Speed"));
+        return new NavigationPidSettings(altitude, speed, tilt, heading);
     }
     public static NavigationPidSettings parse(String text) {
         String[] fields = text.split(",", -1);
-        if (fields.length != LOOP_COUNT * TERM_COUNT) throw new IllegalArgumentException("需要四组完整的 P/I/D 参数");
+        if (fields.length != LOOP_COUNT * TERM_COUNT) throw new IllegalArgumentException("需要四组完整的 P/D 参数");
         var gains = new Gains[LOOP_COUNT];
         for (int row = 0; row < LOOP_COUNT; row++) {
             int offset = row * TERM_COUNT;
-            gains[row] = new Gains(Double.parseDouble(fields[offset]), Double.parseDouble(fields[offset + 1]), Double.parseDouble(fields[offset + 2]));
+            gains[row] = new Gains(Double.parseDouble(fields[offset]), 0, Double.parseDouble(fields[offset + 1]));
         }
-        return new NavigationPidSettings(gains[0], gains[1], gains[2], gains[3]);
+        return new NavigationPidSettings(gains[0], gains[1], gains[3], gains[2]);
     }
 }

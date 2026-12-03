@@ -26,6 +26,8 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /** Uses upstream's allocator and engine adapters; never applies an extra body force. */
 public final class FlightCockpit extends FlightControlComputerBlockEntity implements CockpitControl, WrenchContributor {
+    private final com.vicoleagues.sablehorizon.cockpit.CockpitTuning tuning = new com.vicoleagues.sablehorizon.cockpit.CockpitTuning();
+    @Override public com.vicoleagues.sablehorizon.cockpit.CockpitTuning tuning() { return tuning; }
     private final List<Engine> detected = new ArrayList<>();
     private final List<Engine> claimed = new ArrayList<>();
     private long sampled = Long.MIN_VALUE;
@@ -202,12 +204,14 @@ public final class FlightCockpit extends FlightControlComputerBlockEntity implem
     }
     @Override protected void read(CompoundTag tag, HolderLookup.Provider registries, boolean client) {
         super.read(tag, registries, client);
+        tuning.load(tag);
         if (client) { clientTelemetry = CockpitTelemetry.read(tag); return; }
         working = false; linkedThrusters.clear(); linkedControllerEntries.clear();
         state = "WAITING"; scanned = Long.MIN_VALUE;
     }
     @Override protected void write(CompoundTag tag, HolderLookup.Provider registries, boolean client) {
         super.write(tag, registries, client);
+        tuning.save(tag);
         if (client) telemetry().write(tag);
     }
     @Override public void remove() { stopCockpit(); super.remove(); }

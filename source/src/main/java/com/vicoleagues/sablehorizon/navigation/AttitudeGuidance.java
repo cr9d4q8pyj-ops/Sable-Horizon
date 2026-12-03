@@ -4,7 +4,7 @@ import org.joml.Quaterniondc;
 import org.joml.Vector3d;
 import org.joml.Vector3dc;
 
-/** World-frame attitude requests: level first, then bounded yaw. No body mutation. */
+/** Concurrent world-frame tilt and yaw control with continuous maneuver authority. */
 public final class AttitudeGuidance {
     public static final double MAX_YAW_RATE=Math.toRadians(30),MAX_TILT_RATE=Math.toRadians(45);
     public static final double MAX_YAW_ACCELERATION=0.7,MAX_TILT_ACCELERATION=1.5;
@@ -43,21 +43,29 @@ public final class AttitudeGuidance {
             currentForward.normalize();goalForward.normalize();
             yawError=Math.atan2(goalUp.dot(currentForward.cross(goalForward,new Vector3d())),Math.clamp(currentForward.dot(goalForward),-1,1));
         }
-        // Large tilt suppresses turning; large heading changes brake translation first.
-        double levelAuthority=Math.clamp((Math.toRadians(20)-tilt)/Math.toRadians(15),0,1);
-        double horizontalSpeed=Math.hypot(velocity.x(),velocity.z());
-        // Permit small heading corrections at cruise speed. Otherwise resuming
-        // translation below 10 degrees could prevent the remaining yaw correction.
-        double speedAuthority=Math.abs(yawError)>=Math.toRadians(10)?Math.clamp(1.5-horizontalSpeed,0,1):1;
-        double turnAuthority=speedAuthority*levelAuthority;
+        // Look ahead while the hull is tipping, so translation yields before a
+        // large lean develops. Recovery torque is computed above at full authority.
+        var predictedUp = new Vector3d(omega).cross(currentUp).mul(0.25).add(currentUp).normalize();
+        double predictedTilt = Math.acos(Math.clamp(predictedUp.dot(goalUp), -1, 1));
+        double levelAuthority = 1 - smoothStep(Math.max(tilt, predictedTilt), Math.toRadians(8), Math.toRadians(50));
+        double horizontalSpeed = Math.hypot(velocity.x(), velocity.z());
+        // Keep steering while accelerating/braking. Large course changes turn more
+        // slowly at speed, without the old on/off switch at ten degrees.
+        double movingTurn = 1 / (1 + Math.pow(horizontalSpeed / 4, 2));
+        double turnAuthority = levelAuthority * (1 - (1 - movingTurn)
+                * smoothStep(Math.abs(yawError), Math.toRadians(15), Math.toRadians(90)));
         double yawRequest=heading.update(yawError,yawRate,step,pid.heading(),MAX_YAW_RATE,0.35,
                 Math.abs(yawError)<Math.toRadians(30)&&turnAuthority>0.99);
         double desiredYawRate=Math.clamp(yawRequest,-MAX_YAW_RATE,MAX_YAW_RATE)*turnAuthority;
         double yawAcceleration=Math.clamp((desiredYawRate-yawRate)*3,-MAX_YAW_ACCELERATION,MAX_YAW_ACCELERATION);
         var angularAcceleration=tiltAcceleration.fma(yawAcceleration,goalUp);
-        // No new horizontal travel until the nose is within 10 degrees of target.
-        double headingAuthority=Math.clamp((Math.toRadians(10)-Math.abs(yawError))/Math.toRadians(5),0,1);
+        double headingAuthority = 1 - smoothStep(Math.abs(yawError), Math.toRadians(15), Math.toRadians(100));
         return new Control(angularAcceleration,Math.min(levelAuthority,headingAuthority),tilt,yawError);
     }
+    private static double smoothStep(double value, double low, double high) {
+        double fraction = Math.clamp((value - low) / (high - low), 0, 1);
+        return fraction * fraction * (3 - 2 * fraction);
+    }
+
     private static void limit(Vector3d vector,double maximum){double n=vector.length();if(n>maximum)vector.mul(maximum/n);}
 }

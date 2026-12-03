@@ -29,13 +29,19 @@ public final class NavigationMenus {
             open(player,radar?NavigationMenu.RADAR:NavigationMenu.STATION,pos,InteractionHand.MAIN_HAND,null);
         } catch(IllegalArgumentException|IllegalStateException failure) { player.displayClientMessage(Component.literal(failure.getMessage()),true); }
     }
+    public static void openCockpit(ServerPlayer player, BlockPos pos) {
+        if (!NavigationAccess.inReach(player, player.serverLevel(), pos)
+                || !(NavigationAccess.entity(player.serverLevel(), pos) instanceof com.vicoleagues.sablehorizon.cockpit.CockpitControl))
+            return;
+        open(player, NavigationMenu.COCKPIT, pos, InteractionHand.MAIN_HAND, null);
+    }
     public static void openSchedule(ServerPlayer player,InteractionHand hand) {
         var stack=player.getItemInHand(hand);if(!stack.is(CockpitContent.SCHEDULE.get()))return;
         NavigationRoute.toItem(stack,NavigationRoute.fromItem(stack));player.inventoryMenu.broadcastChanges();
         open(player,NavigationMenu.SCHEDULE,BlockPos.ZERO,hand,NavigationRoute.itemId(stack));
     }
     private static void open(ServerPlayer player,int kind,BlockPos pos,InteractionHand hand,UUID item) {
-        String key=kind==NavigationMenu.RADAR?"radar_scanner":kind==NavigationMenu.STATION?"vehicle_station":"navigation_schedule";
+        String key=kind==NavigationMenu.RADAR?"radar_scanner":kind==NavigationMenu.STATION?"vehicle_station":kind==NavigationMenu.COCKPIT?"blaze_cockpit":"navigation_schedule";
         player.openMenu(new SimpleMenuProvider((id,inventory,viewer)->new NavigationMenu(id,inventory,kind,pos,hand,item),
                 Component.translatable((kind==NavigationMenu.SCHEDULE?"item.":"block.")+SableHorizon.ID+"."+key)),buffer->{
             buffer.writeVarInt(kind);buffer.writeBlockPos(pos);buffer.writeEnum(hand);buffer.writeUUID(item==null?new UUID(0,0):item);

@@ -14,6 +14,31 @@ public final class HoverGuidance {
     private final NavigationPid xPid=new NavigationPid(),yPid=new NavigationPid(),zPid=new NavigationPid();
     private final AttitudeGuidance stabilization=new AttitudeGuidance();
     private NavigationPidSettings pid=NavigationPidSettings.DEFAULT;
+    private static final NavigationPidSettings.Gains HORIZONTAL_POSITION = new NavigationPidSettings.Gains(1.6, 0.4, 0);
+    private final Vector3d previousVelocity = new Vector3d();
+    private final Vector3d measuredAcceleration = new Vector3d();
+    private final Vector3d previousAcceleration = new Vector3d();
+    private boolean velocityInitialized;
+    private double allocationAuthority = 1;
+
+    /** Previous native solver result, expressed in one consistent coordinate frame. */
+    public void allocation(Vector3dc requestedTorque, Vector3dc allocatedTorque, Matrix3dc localInertia, double step) {
+        if (!requestedTorque.isFinite() || !allocatedTorque.isFinite() || !Double.isFinite(step) || step <= 0)
+            return;
+        Matrix3d inverseInertia = new Matrix3d(localInertia).invert();
+        var requested = inverseInertia.transform(new Vector3d(requestedTorque));
+        var residual = inverseInertia.transform(new Vector3d(requestedTorque).sub(allocatedTorque));
+        if (!requested.isFinite() || !residual.isFinite()) return;
+        // Normalize by angular acceleration, so tiny craft and massive airships
+        // use the same tolerance. Also catch unwanted torque when target torque is zero.
+        double shortage = Math.clamp(Math.max(0, residual.length() - 0.03)
+                / Math.max(requested.length(), 0.1), 0, 1);
+        // Leave small allocation residuals alone; smoothly unload maneuver demand
+        // when the shared engines cannot produce the requested correction torque.
+        double targetAuthority = 1 - Math.clamp((shortage - 0.1) / 0.65, 0, 1);
+        double tau = targetAuthority < allocationAuthority ? 0.12 : 0.8;
+        allocationAuthority += (targetAuthority - allocationAuthority) * (1 - Math.exp(-step / tau));
+    }
     private final Quaterniond attitude=new Quaterniond();
     private double maxSpeed=FlightLimits.DEFAULT_SPEED,maxAcceleration=FlightLimits.DEFAULT_ACCELERATION;
     public void limits(double speed,double acceleration){FlightLimits.check(speed,acceleration);maxSpeed=speed;maxAcceleration=acceleration;}
@@ -31,23 +56,67 @@ public final class HoverGuidance {
     }
     public Demand compute(Vector3dc position,Vector3dc velocity,Quaterniondc rotation,Vector3dc omega,
             double mass,Matrix3dc localInertia,Vector3dc gravity,double step) {
+        return compute(position, velocity, rotation, omega, mass, localInertia, gravity, step, new Vector3d());
+    }
+    public Demand compute(Vector3dc position,Vector3dc velocity,Quaterniondc rotation,Vector3dc omega,
+            double mass,Matrix3dc localInertia,Vector3dc gravity,double step,Vector3dc cockpitOffset) {
+        if(!Double.isFinite(step)||step<=0||!position.isFinite()||!velocity.isFinite())throw new IllegalStateException("无效飞行测量");
         if(!Double.isFinite(mass)||mass<=0)throw new IllegalStateException("无效载具质量");
         var attitudeControl=stabilization.compute(rotation,attitude,omega,velocity,pid,step);
         Vector3d error=new Vector3d(target).sub(position);
-        // Start braking before the waypoint, especially with high speed / gentle acceleration.
-        double brakingSpeed=Math.sqrt(2*maxAcceleration*error.length());
+        double maneuverAuthority = attitudeControl.translationScale() * allocationAuthority;
+        // Braking remains available during recovery, but yields some shared engine
+        // capacity to attitude control. Plan the approach for that smaller budget.
+        double brakingAuthority = 0.2 + 0.8 * maneuverAuthority;
+        double plannedAcceleration = 0.5 * maxAcceleration * brakingAuthority;
+        double rampAllowance = 0.5 * plannedAcceleration;
+        double brakingSpeed = Math.sqrt(rampAllowance * rampAllowance
+                + 2 * plannedAcceleration * error.length()) - rampAllowance;
         double speedLimit=Math.min(maxSpeed,brakingSpeed);
         boolean near=error.lengthSquared()<4;
-        boolean horizontalIntegral=near&&attitudeControl.translationScale()>0.99;
+        boolean horizontalIntegral=near&&maneuverAuthority>0.99;
         Vector3d desiredVelocity=new Vector3d(
-                xPid.update(error.x,velocity.x(),step,pid.horizontal(),speedLimit,0.5,horizontalIntegral),
+                xPid.update(error.x,velocity.x(),step,HORIZONTAL_POSITION,speedLimit,0.5,horizontalIntegral),
                 yPid.update(error.y,velocity.y(),step,pid.altitude(),speedLimit,0.5,near),
-                zPid.update(error.z,velocity.z(),step,pid.horizontal(),speedLimit,0.5,horizontalIntegral));
+                zPid.update(error.z,velocity.z(),step,HORIZONTAL_POSITION,speedLimit,0.5,horizontalIntegral));
         limit(desiredVelocity,speedLimit);
-        desiredVelocity.x*=attitudeControl.translationScale();desiredVelocity.z*=attitudeControl.translationScale();
-        Vector3d acceleration=desiredVelocity.sub(velocity).mul(3);limit(acceleration,maxAcceleration);
-        Vector3d force=acceleration.sub(gravity).mul(mass);limit(force,1e8);
+        double dt = Math.min(step, 0.05);
+        if (velocityInitialized) {
+            Vector3d sample = new Vector3d(velocity).sub(previousVelocity).div(step);
+            measuredAcceleration.lerp(sample, 1 - Math.exp(-step / 0.12));
+        } else {
+            measuredAcceleration.zero();
+            previousAcceleration.zero();
+            velocityInitialized = true;
+        }
+        previousVelocity.set(velocity);
+        // D differentiates measured velocity, never a changed waypoint/setpoint.
+        Vector3d acceleration = desiredVelocity.sub(velocity).mul(pid.speed().p())
+                .fma(-pid.speed().d(), measuredAcceleration);
+        // Scale maneuvering acceleration, not the target velocity. A small
+        // heading/tilt error must not command an unrelated emergency stop.
+        Vector3d braking = new Vector3d();
+        if (velocity.lengthSquared() > 1e-8) {
+            double opposition = Math.min(0, acceleration.dot(velocity) / velocity.lengthSquared());
+            braking.set(velocity).mul(opposition);
+        }
+        acceleration.sub(braking).mul(maneuverAuthority);
+        limit(acceleration, maxAcceleration * maneuverAuthority);
+        braking.mul(brakingAuthority);
+        limit(braking, maxAcceleration * brakingAuthority);
+        acceleration.add(braking);
+        limit(acceleration, maxAcceleration);
+        Vector3d change = new Vector3d(acceleration).sub(previousAcceleration);
+        limit(change, 2 * maxAcceleration * dt);
+        acceleration.set(previousAcceleration).add(change);
+        limit(acceleration, maxAcceleration);
+        previousAcceleration.set(acceleration);
         Vector3d angularAcceleration=attitudeControl.angularAcceleration();
+        // Targets refer to the cockpit, while net force translates the center of
+        // mass. Account for tangential/centripetal acceleration during correction.
+        Vector3d pointAcceleration = new Vector3d(angularAcceleration).cross(cockpitOffset)
+                .add(new Vector3d(omega).cross(new Vector3d(omega).cross(cockpitOffset)));
+        Vector3d force=acceleration.sub(pointAcceleration).sub(gravity).mul(mass);limit(force,1e8);
         Matrix3d basis=new Matrix3d().rotation(rotation);
         Matrix3d inertia=new Matrix3d(basis).mul(localInertia).mul(new Matrix3d(basis).transpose());
         Vector3d torque=inertia.transform(angularAcceleration,new Vector3d())

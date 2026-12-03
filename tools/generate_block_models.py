@@ -41,6 +41,25 @@ def box(name, start, end, material=(0, 0), faces=None, rotation=None):
     return result
 
 
+def align_material(elements, material, start, end):
+    """Project one swatch across adjoining pieces in Minecraft face UV order."""
+    axes = {'north': (0, -1, 1, -1), 'south': (0, 1, 1, -1),
+            'west': (2, 1, 1, -1), 'east': (2, -1, 1, -1),
+            'up': (0, 1, 2, 1), 'down': (0, 1, 2, -1)}
+    for element in elements:
+        for face, data in element['faces'].items():
+            u, du, v, dv = axes[face]
+            uv = []
+            for axis, sign, swatch in ((u, du, material[0]), (v, dv, material[1])):
+                assert end[axis] - start[axis] <= 14
+                low, high = element['from'][axis], element['to'][axis]
+                assert start[axis] <= low < high <= end[axis]
+                a, b = ((low - start[axis], high - start[axis]) if sign > 0
+                        else (end[axis] - high, end[axis] - low))
+                uv.append([swatch * 4 + .25 + value / 4 for value in (a, b)])
+            data['uv'] = [uv[0][0], uv[1][0], uv[0][1], uv[1][1]]
+
+
 def write(path, value):
     target = ASSETS / path
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -160,6 +179,8 @@ for y, row in enumerate(ring):
             nx, ny = x + dx, y + dy
             if 0 <= nx < 6 and 0 <= ny < 6 and ring[ny][nx] == '#': del rim['faces'][face]
         cab.append(rim)
+align_material([piece for piece in cab if piece['name'] == 'wheel_rim'], (2, 0),
+               [5, 4, 2.8], [11, 10, 3.7])
 for start, end in [([5.5, 6.6, 3], [10.5, 7.4, 3.5]), ([7.6, 4.5, 3], [8.4, 6.6, 3.5]),
                    ([7.6, 7.4, 3], [8.4, 9.5, 3.5])]:
     cab.append(box('wheel_rim_or_spoke', start, end, (2, 0)))
@@ -169,9 +190,9 @@ cab.extend([box('wheel_hub', [7.2, 6.2, 2.6], [8.8, 7.8, 3.9]),
             box('throttle_grip', [12.2, 6.5, 5.2], [13.8, 8, 6.8], (2, 0))])
 pilot = [box('blaze_head', [5, 8, 7], [11, 13, 13], (1, 2), {'north': (0, 2), 'up': (2, 2)}),
          box('pilot_goggles', [4.8, 12, 6.5], [11.2, 14, 7.1], (3, 0), {'north': [12.16, 9.12, 15.84, 10.8]})]
-rods = [box('left_blaze_rod', [3, 4.5, 6.5], [4, 10, 7.5], (1, 2)),
-        box('right_blaze_rod', [12, 4.5, 6.5], [13, 10, 7.5], (1, 2)),
-        box('rear_blaze_rod', [7.5, 3, 12.3], [8.5, 8.5, 13.3], (1, 2))]
+rods = [box('left_blaze_rod', [3, 4.5, 8.5], [4, 10, 9.5], (1, 2)),
+        box('right_blaze_rod', [12, 4.5, 8.5], [13, 10, 9.5], (1, 2)),
+        box('rear_blaze_rod', [7.5, 4.5, 12.3], [8.5, 7.125, 13.3], (1, 2))]
 write('models/block/blaze_cockpit.json', model('blaze_cockpit_atlas', cab))
 write('models/block/blaze_cockpit_pilot.json', model('blaze_cockpit_atlas', pilot))
 write('models/block/blaze_cockpit_rods.json', model('blaze_cockpit_atlas', rods))
@@ -179,23 +200,25 @@ write('models/item/blaze_cockpit.json', model('blaze_cockpit_atlas', cab + pilot
 
 # Lectern outline with a visible green radar display, hardware and a copper aerial.
 radar = [box('metal_foot', [1, 0, 2], [15, 2, 14]),
-         box('wood_foot', [2, 1, 3], [14, 2.6, 13], (3, 0)),
-         box('wood_support', [5, 2, 6], [11, 10.5, 11], (0, 2), {'east': (1, 2), 'west': (1, 2)}),
+         box('wood_foot', [2, 2, 3], [14, 2.6, 13], (3, 0)),
+         box('wood_support', [5, 2.6, 6], [11, 9, 11], (0, 2), {'east': (1, 2), 'west': (1, 2)}),
          box('support_collar', [4, 9, 5], [12, 10.5, 12], (3, 0))]
 incline = {'origin': [8, 11, 8], 'axis': 'x', 'angle': -22.5}
 radar.extend([box('inclined_console', [1, 10, 1], [15, 12, 15], (3, 0), rotation=incline),
-              box('radar_screen', [3, 12.01, 3], [13, 12.2, 13], (0, 0), {'up': (1, 1)}, incline),
+              box('radar_screen', [3, 12, 3], [13, 12.2, 13], (0, 0), {'up': (1, 1)}, incline),
               box('screen_frame_left', [2, 12, 2], [3, 12.6, 14], (0, 0), rotation=incline),
               box('screen_frame_right', [13, 12, 2], [14, 12.6, 14], (0, 0), rotation=incline),
               box('screen_frame_front', [3, 12, 2], [13, 12.6, 3], (0, 0), rotation=incline),
               box('screen_frame_back', [3, 12, 13], [13, 12.6, 14], (0, 0), rotation=incline),
-              box('left_brass_knob', [5.5, 12, 1], [7, 13, 2.3], (2, 0), rotation=incline),
-              box('right_brass_knob', [9, 12, 1], [10.5, 13, 2.3], (2, 0), rotation=incline),
+              box('left_brass_knob', [5.5, 12, 1], [7, 13, 2], (2, 0), rotation=incline),
+              box('right_brass_knob', [9, 12, 1], [10.5, 13, 2], (2, 0), rotation=incline),
               box('antenna_socket', [12, 13, 12], [14, 15, 14], (0, 0)),
               box('copper_aerial', [12.6, 14, 12.6], [13.4, 18.5, 13.4], (2, 3)),
               box('aerial_tip', [12.2, 18, 12.2], [13.8, 19, 13.8], (2, 0))])
-for x in (1, 13):
-    for z in (2, 12):
+align_material([piece for piece in radar if piece['name'].startswith('screen_frame_')],
+               (0, 0), [2, 12, 2], [14, 12.6, 14])
+for x in (.875, 13.125):
+    for z in (1.875, 12.125):
         radar.append(box('brass_foot_rivet', [x, 1, z], [x + 2, 2.8, z + 2], (2, 0)))
 
 # Fixed dial/contacts and a separate rotating sweep. All sweep rectangles remain
@@ -215,22 +238,28 @@ write('models/block/radar_scanner.json', model('radar_scanner_atlas', radar, .54
 write('models/block/radar_sweep.json', model('radar_scanner_atlas', sweep))
 radar_item = copy.deepcopy([element for element in radar if element['name'] != 'radar_contact'])
 for element in radar_item:
-    if element['name'] == 'radar_screen': element['faces']['up']['uv'] = tile(0, 1)
+    if element['name'] == 'radar_screen':
+        # The baked inventory dial has a transparent first column in its swatch.
+        uv = tile(0, 1)
+        uv[0] = .25
+        element['faces']['up']['uv'] = uv
 write('models/item/radar_scanner.json', model('radar_scanner_atlas', radar_item, .54))
 
 # Canonical front is south, matching the existing station facing rotations.
 station = [box('wood_control_box', [1, 0, 1], [15, 12, 15], (1, 2), {'south': (3, 0)}),
            box('metal_top', [1, 12, 1], [15, 13, 15], (0, 0)),
-           box('pole_socket', [2, 12, 6], [6, 14, 10], (2, 0)),
-           box('flag_pole', [3, 13, 7], [5, 25, 9], (0, 3)),
+           box('pole_socket', [2, 13, 6], [6, 14, 10], (2, 0)),
+           box('flag_pole', [3, 14, 7], [5, 24, 9], (0, 3)),
            box('pole_cap', [2.5, 24, 6.5], [5.5, 26, 9.5], (2, 0)),
            box('teal_status_lamp', [5, 9.5, 15], [10, 11, 15.2], (0, 0), {'south': (3, 1)}),
            box('red_green_status', [11, 4, 15], [13, 8, 15.2], (0, 0), {'south': (2, 1)}),
            box('lever_mount', [6, 4, 15], [9, 7, 15.5], (2, 0)),
-           box('lever_pivot', [6.8, 4.8, 15.3], [8.2, 6.2, 16]),
+           box('lever_pivot', [6.7, 4.8, 15.3], [8.3, 6.2, 16]),
            box('lever_handle', [6.8, 2.8, 15.8], [8.2, 5.4, 16.8], (2, 0))]
-for x in (1, 13.5):
-    for z in (1, 13.5):
+# The lid covers the entire top of the timber body.
+del station[0]['faces']['up']
+for x in (.875, 13.625):
+    for z in (.875, 13.625):
         station.append(box('steel_corner', [x, .1, z], [x + 1.5, 12, z + 1.5]))
         for y in (1, 10):
             station.append(box('brass_corner_rivet', [x - .05, y, z - .05], [x + 1.55, y + 1.2, z + 1.55], (2, 0)))

@@ -24,7 +24,7 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 public final class NavigationMenu extends AbstractContainerMenu {
-    public static final int RADAR=0,STATION=1,SCHEDULE=2,PAGE_SIZE=6;
+    public static final int RADAR=0,STATION=1,SCHEDULE=2,COCKPIT=3,PAGE_SIZE=6;
     public static final int RENAME=1,ADD=2,REMOVE=3,UP=4,DOWN=5,WAIT=6,PAGE=7,CRUISE_HEIGHT=8,FLIGHT_SETTINGS=9,PID_SETTINGS=10,STATION_SETTINGS=11;
     public final int kind;
     public final BlockPos pos;
@@ -50,6 +50,8 @@ public final class NavigationMenu extends AbstractContainerMenu {
         if(kind==SCHEDULE)return item!=null&&player.getItemInHand(hand).is(CockpitContent.SCHEDULE.get())&&item.equals(NavigationRoute.itemId(player.getItemInHand(hand)));
         if(!NavigationAccess.inReach(server,server.serverLevel(),pos))return false;
         var entity=NavigationAccess.entity(server.serverLevel(),pos);
+        if(kind==COCKPIT)return entity instanceof com.vicoleagues.sablehorizon.cockpit.CockpitControl
+                &&entity.getBlockState().is(CockpitContent.CAB.get());
         return entity instanceof MachineInfoBlockEntity&&entity.getBlockState().is(kind==RADAR?CockpitContent.RADAR.get():CockpitContent.STATION.get());
     }
     @Override public ItemStack quickMoveStack(Player player,int slot) { return ItemStack.EMPTY; }
@@ -72,7 +74,8 @@ public final class NavigationMenu extends AbstractContainerMenu {
         try {
             error="";notice="";
             if(action==PAGE) { page=Math.clamp(value,0,170);refresh(player);return; }
-            if(kind==STATION&&player.getAbilities().mayBuild
+            if(kind==COCKPIT) notice=CockpitManagement.edit(player,pos,action,text);
+            else if(kind==STATION&&player.getAbilities().mayBuild
                     &&NavigationAccess.entity(player.serverLevel(),pos) instanceof MachineInfoBlockEntity info){
                 if(action==RENAME)info.rename(text);
                 else if(action==STATION_SETTINGS){info.configureStation(value,Double.parseDouble(text));notice="sablehorizon.ui.station_settings_saved";}
@@ -118,6 +121,11 @@ public final class NavigationMenu extends AbstractContainerMenu {
     public static CompoundTag snapshot(ServerPlayer player,int kind,BlockPos pos,InteractionHand hand,int requestedPage,String error) {
         var data=NavigationData.get(player.serverLevel());var out=new CompoundTag();
         out.putString("Error",error.length()>128?error.substring(0,128):error);
+        if(kind==COCKPIT) {
+            var cockpit = CockpitManagement.snapshot(player,pos);
+            cockpit.putString("Error", out.getString("Error"));
+            return cockpit;
+        }
         if(kind==STATION) {
             if(NavigationAccess.entity(player.serverLevel(),pos) instanceof MachineInfoBlockEntity info) {
                 var station=info.station();out.putString("Name",station.name());out.putString("Station",station.id().toString());out.putString("Target",station.target().toString());
@@ -142,7 +150,7 @@ public final class NavigationMenu extends AbstractContainerMenu {
         var bindings=List.copyOf(data.bindings.values());int page=Math.clamp(requestedPage,0,Math.max(0,(bindings.size()-1)/PAGE_SIZE));
         out.putInt("Page",page);out.putInt("Total",bindings.size());var rows=new ListTag();
         for(var b:bindings.subList(page*PAGE_SIZE,Math.min(bindings.size(),(page+1)*PAGE_SIZE))) {
-            var row=new CompoundTag();row.putString("Vehicle",b.vehicle.toString());row.putString("Dimension",b.dimension);
+            var row=new CompoundTag();row.putString("Vehicle",b.vehicle.toString());row.putString("Name",b.vehicleName);row.putString("Dimension",b.dimension);
             row.putString("State",b.status);row.putString("Fault",b.fault.length()>128?b.fault.substring(0,128):b.fault);
             row.putDouble("X",b.x);row.putDouble("Y",b.y);row.putDouble("Z",b.z);row.putDouble("Error",b.error);
             row.putInt("CruiseY",b.route.cruiseHeight());
