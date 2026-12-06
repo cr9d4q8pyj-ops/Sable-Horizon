@@ -293,7 +293,7 @@ public final class NavigationScreen extends AbstractContainerScreen<NavigationMe
     @EventBusSubscriber(modid=SableHorizon.ID,bus=EventBusSubscriber.Bus.MOD,value=Dist.CLIENT)
     public static final class Registration {
         @SubscribeEvent public static void models(net.neoforged.neoforge.client.event.ModelEvent.RegisterAdditional event){HorizonVisualModels.register(event);}
-        @SubscribeEvent public static void register(RegisterMenuScreensEvent event) { event.register(NavigationMenus.MENU.get(),NavigationScreen::new); }
+        @SubscribeEvent public static void register(RegisterMenuScreensEvent event) { event.register(NavigationMenus.MENU.get(),NavigationScreen::new); event.register(NavigationMenus.PILOT.get(),PilotScreen::new); }
         @SubscribeEvent public static void renderers(net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers event) {
             event.registerBlockEntityRenderer(com.vicoleagues.sablehorizon.cockpit.CockpitContent.CAB_ENTITY.get(),CockpitRenderer::new);
             event.registerBlockEntityRenderer(com.vicoleagues.sablehorizon.cockpit.CockpitContent.INFO_ENTITY.get(),MachineInfoRenderer::new);

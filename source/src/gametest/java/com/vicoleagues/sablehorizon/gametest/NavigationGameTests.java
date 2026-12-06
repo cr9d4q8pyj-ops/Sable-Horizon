@@ -20,7 +20,7 @@ import org.joml.Vector3d;
 @PrefixGameTestTemplate(false)
 public final class NavigationGameTests {
     @GameTest(template="empty",timeoutTicks=40,batch="navigation")
-    public static void stationArrivalIsAShortPulse(GameTestHelper helper) {
+    public static void stationDoesNotReplayAnArrivalWithoutADockedVehicle(GameTestHelper helper) {
         var level=helper.getLevel();var pos=helper.absolutePos(new BlockPos(1,2,1));
         level.setBlockAndUpdate(pos,com.vicoleagues.sablehorizon.cockpit.CockpitContent.STATION.get().defaultBlockState());
         var info=(com.vicoleagues.sablehorizon.cockpit.MachineInfoBlockEntity)level.getBlockEntity(pos);
@@ -28,8 +28,9 @@ public final class NavigationGameTests {
         info.vehicleArrived(java.util.UUID.randomUUID());
         helper.assertTrue(!level.getBlockState(pos).getValue(com.vicoleagues.sablehorizon.cockpit.VehicleStationBlock.POWERED),"wrong station identity triggered a pulse");
         info.vehicleArrived(station.id());
-        helper.assertTrue(info.flagRaised(),"arrival did not raise flag");
-        helper.assertTrue(level.getBlockState(pos).getSignal(level,pos,net.minecraft.core.Direction.NORTH)==15,"arrival did not emit signal 15");
+        
+        info.serverTick();
+        helper.assertTrue(level.getBlockState(pos).getSignal(level,pos,net.minecraft.core.Direction.NORTH)==0,"stale arrival powered an empty station");
         helper.runAtTickTime(6,()->helper.assertTrue(level.getBlockState(pos).getSignal(level,pos,net.minecraft.core.Direction.NORTH)==0,"arrival pulse remained high"));
         helper.runAtTickTime(25,()->{
             helper.assertTrue(!info.flagRaised(),"short visit did not lower flag after its visible animation");

@@ -33,6 +33,13 @@ public final class CockpitContent {
     public static final DeferredHolder<Block,LookHereBlock> LOOK_HERE=BLOCKS.register("look_here",()->new LookHereBlock(BlockBehaviour.Properties.of().strength(2.5f).requiresCorrectToolForDrops().noOcclusion()));
     public static final DeferredHolder<Item,BlockItem> LOOK_ITEM=ITEMS.register("look_here",()->new BlockItem(LOOK_HERE.get(),new Item.Properties()));
     public static final DeferredHolder<BlockEntityType<?>,BlockEntityType<LookHereBlockEntity>> LOOK_ENTITY=TYPES.register("look_here",()->BlockEntityType.Builder.of(LookHereBlockEntity::new,LOOK_HERE.get()).build(null));
+    public static final DeferredHolder<Block, com.vicoleagues.sablehorizon.control.PilotBlock> PILOT = BLOCKS.register("vehicle_controller",
+            () -> new com.vicoleagues.sablehorizon.control.PilotBlock(BlockBehaviour.Properties.of().strength(2.5f).requiresCorrectToolForDrops().noOcclusion()));
+    public static final DeferredHolder<Item, BlockItem> PILOT_ITEM = ITEMS.register("vehicle_controller",
+            () -> new BlockItem(PILOT.get(), new Item.Properties()));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.vicoleagues.sablehorizon.control.PilotBlockEntity>> PILOT_ENTITY =
+            TYPES.register("vehicle_controller", () -> BlockEntityType.Builder.of(
+                    com.vicoleagues.sablehorizon.control.PilotBlockEntity::new, PILOT.get()).build(null));
     public static final DeferredHolder<Item, Item> SCHEDULE = ITEMS.register("navigation_schedule", () -> new com.vicoleagues.sablehorizon.navigation.NavigationScheduleItem(new Item.Properties().stacksTo(1)));
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> TAB = TABS.register("main", () -> CreativeModeTab.builder()
             .title(Component.translatable("itemGroup.sablehorizon"))
@@ -40,7 +47,7 @@ public final class CockpitContent {
             .displayItems((parameters, output) -> {
                 output.accept(CAB_ITEM.get()); output.accept(RADAR_ITEM.get());
                 output.accept(STATION_ITEM.get()); output.accept(SCHEDULE.get());
-                output.accept(LOOK_ITEM.get());
+                output.accept(LOOK_ITEM.get()); output.accept(PILOT_ITEM.get());
             }).build());
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<BlockEntity>> CAB_ENTITY = TYPES.register("blaze_cockpit",
             () -> BlockEntityType.Builder.<BlockEntity>of((pos, state) -> flightAvailable()

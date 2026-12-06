@@ -60,6 +60,14 @@ public final class HoverGuidance {
     }
     public Demand compute(Vector3dc position,Vector3dc velocity,Quaterniondc rotation,Vector3dc omega,
             double mass,Matrix3dc localInertia,Vector3dc gravity,double step,Vector3dc cockpitOffset) {
+        return compute(position, velocity, rotation, omega, mass, localInertia, gravity, step, cockpitOffset, null);
+    }
+    public Demand computeVelocity(Vector3dc position, Vector3dc velocity, Quaterniondc rotation, Vector3dc omega,
+            double mass, Matrix3dc inertia, Vector3dc gravity, double step, Vector3dc offset, Vector3dc desiredVelocity) {
+        return compute(position, velocity, rotation, omega, mass, inertia, gravity, step, offset, desiredVelocity);
+    }
+    private Demand compute(Vector3dc position, Vector3dc velocity, Quaterniondc rotation, Vector3dc omega,
+            double mass, Matrix3dc localInertia, Vector3dc gravity, double step, Vector3dc cockpitOffset, Vector3dc manualVelocity) {
         if(!Double.isFinite(step)||step<=0||!position.isFinite()||!velocity.isFinite())throw new IllegalStateException("无效飞行测量");
         if(!Double.isFinite(mass)||mass<=0)throw new IllegalStateException("无效载具质量");
         var attitudeControl=stabilization.compute(rotation,attitude,omega,velocity,pid,step);
@@ -80,6 +88,11 @@ public final class HoverGuidance {
                 yPid.update(error.y,velocity.y(),step,pid.altitude(),speedLimit,0.5,near),
                 zPid.update(error.z,velocity.z(),step,HORIZONTAL_POSITION,speedLimit,0.5,horizontalIntegral));
         limit(desiredVelocity,speedLimit);
+        if (manualVelocity != null) {
+            if (!manualVelocity.isFinite()) throw new IllegalArgumentException("Invalid manual velocity");
+            desiredVelocity.set(manualVelocity);
+            limit(desiredVelocity, maxSpeed);
+        }
         double dt = Math.min(step, 0.05);
         if (velocityInitialized) {
             Vector3d sample = new Vector3d(velocity).sub(previousVelocity).div(step);

@@ -22,7 +22,7 @@ public final class MachineInfoBlockEntity extends BlockEntity implements IHaveGo
     private StationSettings settings=StationSettings.DEFAULT;
     private String registrationError="";
     private boolean flagRaised;
-    private long flagChanged=Long.MIN_VALUE,pulseUntil=Long.MIN_VALUE,flagHoldUntil=Long.MIN_VALUE;
+    private long flagChanged=Long.MIN_VALUE;
     public MachineInfoBlockEntity(BlockPos pos, BlockState state) { super(CockpitContent.INFO_ENTITY.get(), pos, state); }
     public NavigationData.Station station() {
         if(!(level instanceof ServerLevel server)||!getBlockState().is(CockpitContent.STATION.get()))throw new IllegalStateException("不是载具站点");
@@ -60,24 +60,19 @@ public final class MachineInfoBlockEntity extends BlockEntity implements IHaveGo
     }
     public void serverTick() {
         if(!(level instanceof ServerLevel server)||!getBlockState().is(CockpitContent.STATION.get()))return;
-        if(getBlockState().getValue(VehicleStationBlock.POWERED)&&level.getGameTime()>=pulseUntil)VehicleStationBlock.power(server,worldPosition,false);
-        if((level.getGameTime()+worldPosition.asLong())%5==0) {
-            boolean docked=NavigationData.get(server).bindings.values().stream().anyMatch(b->!b.paused&&!b.stopped()
-                    &&b.dimension.equals(server.dimension().location().toString())&&b.status.equals("AT_STATION")
-                    &&b.route.stops().get(b.next).station().equals(stationId));
-            setFlag(docked||level.getGameTime()<flagHoldUntil);
-        }
+        boolean docked = NavigationData.get(server).bindings.values().stream().anyMatch(b -> !b.stopped()
+                && b.dimension.equals(server.dimension().location().toString())
+                && b.flight.phase() == com.vicoleagues.sablehorizon.navigation.FlightLeg.Phase.HOLDING
+                && com.vicoleagues.sablehorizon.navigation.NavigationService.isDocked(server, b, stationId));
+        setFlag(docked);
+        VehicleStationBlock.power(server, worldPosition, docked);
         if((level.getGameTime()+worldPosition.asLong())%20!=0)return;
         try { station();registrationError=""; }
         catch(IllegalArgumentException|IllegalStateException failure) { registrationError=failure.getMessage(); }
     }
     public void vehicleArrived(UUID expectedStation) {
         if(!(level instanceof ServerLevel server)||!getBlockState().is(CockpitContent.STATION.get())||!stationId.equals(expectedStation))return;
-        flagHoldUntil=level.getGameTime()+20;setFlag(true);setChanged();
-        if(!getBlockState().getValue(VehicleStationBlock.POWERED)) {
-            pulseUntil=level.getGameTime()+VehicleStationBlock.PULSE_TICKS;
-            VehicleStationBlock.power(server,worldPosition,true);setChanged();
-        }
+        setFlag(true);
     }
     private void setFlag(boolean raised) {
         if(flagRaised==raised)return;
@@ -92,7 +87,7 @@ public final class MachineInfoBlockEntity extends BlockEntity implements IHaveGo
     @Override protected void saveAdditional(CompoundTag tag,HolderLookup.Provider registries) {
         super.saveAdditional(tag,registries);tag.putUUID("HorizonStation",stationId);tag.putString("StationName",stationName);
         settings.save(tag);
-        tag.putBoolean("FlagRaised",flagRaised);tag.putLong("FlagChanged",flagChanged);tag.putLong("PulseUntil",pulseUntil);tag.putLong("FlagHoldUntil",flagHoldUntil);
+        tag.putBoolean("FlagRaised",flagRaised);tag.putLong("FlagChanged",flagChanged);
     }
     @Override protected void loadAdditional(CompoundTag tag,HolderLookup.Provider registries) {
         super.loadAdditional(tag,registries);if(tag.hasUUID("HorizonStation"))stationId=tag.getUUID("HorizonStation");
@@ -100,8 +95,6 @@ public final class MachineInfoBlockEntity extends BlockEntity implements IHaveGo
         try{settings=StationSettings.load(tag);}catch(IllegalArgumentException invalid){settings=StationSettings.DEFAULT;}
         if(stationName.length()>48||stationName.chars().anyMatch(c->Character.isISOControl(c)||c=='§'))stationName="";
         flagRaised=tag.getBoolean("FlagRaised");flagChanged=tag.contains("FlagChanged")?tag.getLong("FlagChanged"):Long.MIN_VALUE;
-        pulseUntil=tag.contains("PulseUntil")?tag.getLong("PulseUntil"):Long.MIN_VALUE;
-        flagHoldUntil=tag.contains("FlagHoldUntil")?tag.getLong("FlagHoldUntil"):Long.MIN_VALUE;
     }
     @Override public CompoundTag getUpdateTag(HolderLookup.Provider registries) { return saveWithoutMetadata(registries); }
     @Override public ClientboundBlockEntityDataPacket getUpdatePacket() { return ClientboundBlockEntityDataPacket.create(this); }

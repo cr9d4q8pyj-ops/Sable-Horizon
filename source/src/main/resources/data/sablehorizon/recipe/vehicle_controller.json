@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "redstone",
+  "ingredients": [
+    {
+      "item": "create:linked_controller"
+    },
+    {
+      "item": "create:electron_tube"
+    },
+    {
+      "item": "create:brass_sheet"
+    }
+  ],
+  "result": {
+    "id": "sablehorizon:vehicle_controller",
+    "count": 1
+  }
+}

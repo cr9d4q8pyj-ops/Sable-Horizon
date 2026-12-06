@@ -18,10 +18,24 @@ final class HoverController {
     private boolean observed;
     private ace.flight.physics.AllocationResult previousAllocation;
     private boolean computed;
+    private org.joml.Quaterniond manualHeading;
+    private net.minecraft.core.Direction manualForward;
+    private int manualKeys;
+    private double speed = 6;
+    void manual(int keys, net.minecraft.core.Direction forward, Quaterniondc rotation) {
+        if (manualHeading == null) manualHeading = com.vicoleagues.sablehorizon.navigation.HeadingGuidance.upright(rotation);
+        manualKeys = keys;
+        manualForward = forward;
+    }
+    void hold(Vector3dc position, Quaterniondc rotation) {
+        manualKeys = 0;
+        manualHeading = null;
+        guidance.target(position, com.vicoleagues.sablehorizon.navigation.HeadingGuidance.upright(rotation));
+    }
     private double observationAge = Double.POSITIVE_INFINITY;
     void motion(Vector3dc velocity) { observedVelocity.set(velocity);observed=true; }
     void target(Vector3dc position,Quaterniondc rotation) { guidance.target(position,rotation); }
-    void limits(double speed,double acceleration){guidance.limits(speed,acceleration);}
+    void limits(double speed,double acceleration){this.speed = speed; guidance.limits(speed,acceleration);}
     void pid(com.vicoleagues.sablehorizon.navigation.NavigationPidSettings settings){guidance.pid(settings);}
     void compute(ServerSubLevel body,BlockEntity cab,RigidBodyHandle handle,double step,double[] force,double[] torque) {
         Vector3d position=NavigationService.cockpitPosition(body,cab);
@@ -48,9 +62,21 @@ final class HoverController {
             previousAllocation = allocation;
         }
         computed = true;
-        var demand=guidance.compute(position,velocity,body.logicalPose().orientation(),omega,
-                FlightPhysicsController.getMass(body),FlightPhysicsController.getInertiaTensor(body),
-                dev.ryanhcode.sable.physics.config.dimension_physics.DimensionPhysicsData.getGravity(body.getLevel(),position),step,new Vector3d(position).sub(center));
+        var gravity = dev.ryanhcode.sable.physics.config.dimension_physics.DimensionPhysicsData.getGravity(body.getLevel(),position);
+        var offset = new Vector3d(position).sub(center);
+        HoverGuidance.Demand demand;
+        if (manualHeading == null) {
+            demand = guidance.compute(position, velocity, body.logicalPose().orientation(), omega,
+                    FlightPhysicsController.getMass(body), FlightPhysicsController.getInertiaTensor(body), gravity, step, offset);
+        } else {
+            manualHeading.rotateY(com.vicoleagues.sablehorizon.control.PilotInput.turn(manualKeys)
+                    * com.vicoleagues.sablehorizon.navigation.AttitudeGuidance.MAX_YAW_RATE * step);
+            guidance.target(position, manualHeading);
+            var desired = com.vicoleagues.sablehorizon.control.PilotInput.velocity(manualKeys, manualForward,
+                    com.vicoleagues.sablehorizon.navigation.HeadingGuidance.upright(body.logicalPose().orientation()), speed);
+            demand = guidance.computeVelocity(position, velocity, body.logicalPose().orientation(), omega,
+                    FlightPhysicsController.getMass(body), FlightPhysicsController.getInertiaTensor(body), gravity, step, offset, desired);
+        }
         // WrenchContributor uses body coordinates, while guidance is world-frame.
         var worldToBody=new org.joml.Quaterniond(body.logicalPose().orientation()).normalize().conjugate();
         var bodyForce=worldToBody.transform(new Vector3d(demand.force()));

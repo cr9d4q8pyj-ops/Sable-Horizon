@@ -8,6 +8,12 @@ public interface CockpitControl {
     String cockpitStatus();
     void requestWrench(double[] force, double[] torque);
     void stopCockpit();
+    default boolean canPilot(java.util.UUID session) { return false; }
+    default void pilot(java.util.UUID session, int keys, net.minecraft.core.Direction forward) {
+        throw new IllegalStateException("sablehorizon.controller.unavailable");
+    }
+    default void stopPilot(java.util.UUID session) {}
+
     default boolean animationWorking() { return false; }
     default boolean supportsNavigation() { return false; }
     default void configureNavigation(double maxSpeed,double maxAcceleration) {}

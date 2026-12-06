@@ -15,7 +15,7 @@ import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 public final class ItemGuides {
     private static final Map<String, Integer> LINES = Map.of(
             "blaze_cockpit", 4, "radar_scanner", 3, "vehicle_station", 4,
-            "look_here", 3, "navigation_schedule", 4);
+            "look_here", 3, "navigation_schedule", 4, "vehicle_controller", 4);
 
     @SubscribeEvent
     public static void append(ItemTooltipEvent event) {

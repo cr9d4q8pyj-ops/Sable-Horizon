@@ -19,6 +19,8 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 public final class NavigationMenus {
     private static final DeferredRegister<MenuType<?>> MENUS=DeferredRegister.create(Registries.MENU,SableHorizon.ID);
     public static final DeferredHolder<MenuType<?>,MenuType<NavigationMenu>> MENU=MENUS.register("navigation",()->IMenuTypeExtension.create(NavigationMenu::new));
+    public static final DeferredHolder<MenuType<?>, MenuType<com.vicoleagues.sablehorizon.control.PilotMenu>> PILOT =
+            MENUS.register("vehicle_controller", () -> IMenuTypeExtension.create(com.vicoleagues.sablehorizon.control.PilotMenu::new));
     public static void register(IEventBus bus) { MENUS.register(bus);bus.addListener(NavigationNetwork::register); }
     public static void openBlock(ServerPlayer player,BlockPos pos,boolean radar) {
         try {

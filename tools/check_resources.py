@@ -26,6 +26,7 @@ assert zh.keys() == en.keys(), "Language key sets differ"
 java = "\n".join(path.read_text() for path in (root / "source/src/main/java").rglob("*.java"))
 literal_keys = set(re.findall(r'Component\.translatable\("(sablehorizon\.[^"]+)"\s*[,)]', java))
 literal_keys |= set(re.findall(r'addButton\("(sablehorizon\.[^"]+)"\s*,', java))
+literal_keys |= {"sablehorizon.controller."+name for name in ("forward","backward","left","right","down","up","turn_left","turn_right","save_keys","defaults","press_key","resume","exit","no_route","start_from","piloting_hint")}
 literal_keys |= {"sablehorizon.direction."+name for name in ("north","east","south","west")}
 literal_keys |= {"sablehorizon.ui.pid."+name for name in ("altitude","speed","tilt","heading","p","d","p_hint","d_hint")}
 states = set(re.findall(r'(?:b|binding)\.status\s*=\s*"([A-Z_]+)"', java))
@@ -37,6 +38,7 @@ for phase in ("CLIMBING", "ALIGNING_DEPARTURE", "CRUISING", "ALIGNING_ARRIVAL", 
 available={path.relative_to(resources).as_posix() for path in resources.rglob("*") if path.is_file()}
 providers={}
 jars=list((root / "dependencies").rglob("*.jar"))
+jars += list((root / "artifacts/build/moddev/artifacts").glob("*minecraft-resources.jar"))
 environment=root / "artifacts/compile-check/environment.json"
 if environment.exists():
     jars += [Path(path) for path in json.loads(environment.read_text())["classpath"] if "minecraft-resources" in path]
@@ -125,11 +127,22 @@ for kind in ("block","item"):
     cab_elements=parsed[resources/f"assets/sablehorizon/models/{kind}/blaze_cockpit.json"]["elements"]
     assert not any(element.get("name")=="roof_vent" for element in cab_elements),"Cockpit roof bars remain"
     assert not coplanar_overlaps(cab_elements),f"Cockpit overlapping faces: {coplanar_overlaps(cab_elements)}"
+controller = parsed[resources/"assets/sablehorizon/models/block/vehicle_controller.json"]["elements"]
+controller_overlaps = []
+for index, left in enumerate(controller):
+    for right in controller[index+1:]:
+        if all(min(left["to"][axis], right["to"][axis]) - max(left["from"][axis], right["from"][axis]) > 1e-8
+               for axis in range(3)):
+            controller_overlaps.append((left["name"], right["name"]))
+assert not controller_overlaps, f"Controller intersecting solids: {controller_overlaps}"
+assert not coplanar_overlaps(controller), f"Controller overlapping faces: {coplanar_overlaps(controller)}"
+assert [min(e["from"][axis] for e in controller) for axis in range(3)] == [2, 0, 1.5]
+assert [max(e["to"][axis] for e in controller) for axis in range(3)] == [12, 8, 14.5]
 for path in resources.joinpath("assets/sablehorizon/textures").rglob("*.png"):
     data=path.read_bytes();assert data[:8]==b"\x89PNG\r\n\x1a\n",path
     w,h=struct.unpack(">II",data[16:24]);assert w==h and w>=16 and not(w&(w-1)),path
     assert w==(16 if path.name=="navigation_schedule.png" else 64),f"Non-vanilla-density texture: {path}"
-for name,south_front in (("blaze_cockpit",False),("radar_scanner",False),("vehicle_station",True),("look_here",False)):
+for name,south_front in (("blaze_cockpit",False),("radar_scanner",False),("vehicle_station",True),("look_here",False),("vehicle_controller",False)):
     variants=parsed[resources/f"assets/sablehorizon/blockstates/{name}.json"]["variants"]
     assert set(variants)=={"facing="+direction for direction in ("north","east","south","west")},name
     for direction,angle in zip(("north","east","south","west"),(180,270,0,90) if south_front else (0,90,180,270)):
@@ -151,13 +164,14 @@ assert sorted(entry["item"] for entry in look_recipe["ingredients"])==["create:b
 assert look_recipe["result"]=={"id":"sablehorizon:look_here","count":1}
 assert parsed[resources/"data/sablehorizon/advancement/recipes/look_here.json"]["rewards"]["recipes"]==["sablehorizon:look_here"]
 mineable=parsed[resources/"data/minecraft/tags/block/mineable/pickaxe.json"]
-assert not mineable["replace"] and set(mineable["values"])=={"sablehorizon:"+name for name in ("blaze_cockpit","radar_scanner","vehicle_station","look_here")}
+assert not mineable["replace"] and set(mineable["values"])=={"sablehorizon:"+name for name in ("blaze_cockpit","radar_scanner","vehicle_station","look_here","vehicle_controller")}
 
 metadata=tomllib.loads((resources/"META-INF/neoforge.mods.toml").read_text())
 logo=resources/metadata["mods"][0]["logoFile"]
 raw=logo.read_bytes();assert raw[:8]==b"\x89PNG\r\n\x1a\n", "Mod logo is not a PNG"
 width,height=struct.unpack(">II",raw[16:24]);assert width==height and width>0,"Mod logo must be square"
 result = {"json_files": len(parsed), "translation_keys_per_language": len(zh),
+          "controller_intersecting_solids":0,"controller_coplanar_overlaps":0,"controller_bounds":[[2,0,1.5],[12,8,14.5]],
           "schedule_side_wall_elements":len(card["elements"])-1,"cockpit_same_facing_coplanar_overlaps":0,
           "checked_model_parents": model_references,
           "models_with_inherited_resources":len(checked_models),"obj_files":sorted(checked_obj),

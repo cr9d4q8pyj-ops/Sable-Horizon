@@ -1,0 +1,869 @@
+{
+  "credit": "Made with Blockbench",
+  "parent": "block/block",
+  "textures": {
+    "particle": "create:item/linked_controller",
+    "redstone_bridge": "create:item/linked_controller",
+    "brass": "create:block/brass_block",
+    "indicator": "minecraft:block/cyan_concrete",
+    "antenna_stem": "minecraft:block/iron_block",
+    "antenna_cap": "minecraft:block/redstone_block"
+  },
+  "elements": [
+    {
+      "name": "Controller",
+      "from": [
+        4,
+        0,
+        1.5
+      ],
+      "to": [
+        12,
+        2,
+        14.5
+      ],
+      "rotation": {
+        "angle": 0,
+        "axis": "y",
+        "origin": [
+          0,
+          0,
+          0.5
+        ]
+      },
+      "faces": {
+        "north": {
+          "uv": [
+            13,
+            0,
+            15,
+            8
+          ],
+          "rotation": 90,
+          "texture": "#redstone_bridge"
+        },
+        "east": {
+          "uv": [
+            0,
+            8,
+            13,
+            10
+          ],
+          "texture": "#brass"
+        },
+        "south": {
+          "uv": [
+            13,
+            8,
+            15,
+            0
+          ],
+          "rotation": 90,
+          "texture": "#redstone_bridge"
+        },
+        "west": {
+          "uv": [
+            0,
+            8,
+            13,
+            10
+          ],
+          "texture": "#brass"
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            13,
+            8
+          ],
+          "rotation": 270,
+          "texture": "#redstone_bridge"
+        },
+        "down": {
+          "uv": [
+            0,
+            8,
+            13,
+            0
+          ],
+          "rotation": 90,
+          "texture": "#redstone_bridge"
+        }
+      }
+    },
+    {
+      "name": "AntennaFoot",
+      "from": [
+        2,
+        0,
+        4.5
+      ],
+      "to": [
+        4,
+        1,
+        5.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#antenna_stem"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#antenna_stem"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#antenna_stem"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#antenna_stem"
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#antenna_stem"
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#antenna_stem"
+        }
+      }
+    },
+    {
+      "name": "AntennaStem",
+      "from": [
+        3,
+        1,
+        4.5
+      ],
+      "to": [
+        4,
+        6,
+        5.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#antenna_stem"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#antenna_stem"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#antenna_stem"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#antenna_stem"
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#antenna_stem"
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#antenna_stem"
+        }
+      }
+    },
+    {
+      "name": "AntennaCap",
+      "from": [
+        2,
+        6,
+        3.5
+      ],
+      "to": [
+        5,
+        8,
+        6.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#antenna_cap"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#antenna_cap"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#antenna_cap"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#antenna_cap"
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#antenna_cap"
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#antenna_cap"
+        }
+      }
+    },
+    {
+      "from": [
+        9,
+        2,
+        8.5
+      ],
+      "to": [
+        11,
+        3,
+        10.5
+      ],
+      "rotation": {
+        "angle": 0,
+        "axis": "y",
+        "origin": [
+          0,
+          0,
+          0.5
+        ]
+      },
+      "faces": {
+        "north": {
+          "uv": [
+            2,
+            11,
+            4,
+            12
+          ],
+          "texture": "#redstone_bridge"
+        },
+        "east": {
+          "uv": [
+            2,
+            13,
+            4,
+            14
+          ],
+          "texture": "#redstone_bridge"
+        },
+        "south": {
+          "uv": [
+            2,
+            11,
+            4,
+            12
+          ],
+          "texture": "#redstone_bridge"
+        },
+        "west": {
+          "uv": [
+            2,
+            11,
+            4,
+            12
+          ],
+          "texture": "#redstone_bridge"
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#indicator"
+        }
+      },
+      "name": "Button1"
+    },
+    {
+      "from": [
+        5,
+        2,
+        8.5
+      ],
+      "to": [
+        7,
+        3,
+        10.5
+      ],
+      "rotation": {
+        "angle": 0,
+        "axis": "y",
+        "origin": [
+          0,
+          0,
+          0.5
+        ]
+      },
+      "faces": {
+        "north": {
+          "uv": [
+            2,
+            11,
+            4,
+            12
+          ],
+          "texture": "#redstone_bridge"
+        },
+        "east": {
+          "uv": [
+            2,
+            13,
+            4,
+            14
+          ],
+          "texture": "#redstone_bridge"
+        },
+        "south": {
+          "uv": [
+            2,
+            11,
+            4,
+            12
+          ],
+          "texture": "#redstone_bridge"
+        },
+        "west": {
+          "uv": [
+            2,
+            11,
+            4,
+            12
+          ],
+          "texture": "#redstone_bridge"
+        },
+        "up": {
+          "uv": [
+            2,
+            11,
+            4,
+            13
+          ],
+          "texture": "#redstone_bridge"
+        }
+      },
+      "name": "Button2"
+    },
+    {
+      "from": [
+        7,
+        2,
+        10.5
+      ],
+      "to": [
+        9,
+        3,
+        12.5
+      ],
+      "rotation": {
+        "angle": 0,
+        "axis": "y",
+        "origin": [
+          0,
+          0,
+          0.5
+        ]
+      },
+      "faces": {
+        "north": {
+          "uv": [
+            2,
+            11,
+            4,
+            12
+          ],
+          "texture": "#redstone_bridge"
+        },
+        "east": {
+          "uv": [
+            2,
+            13,
+            4,
+            14
+          ],
+          "texture": "#redstone_bridge"
+        },
+        "south": {
+          "uv": [
+            2,
+            11,
+            4,
+            12
+          ],
+          "texture": "#redstone_bridge"
+        },
+        "west": {
+          "uv": [
+            2,
+            11,
+            4,
+            12
+          ],
+          "texture": "#redstone_bridge"
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#indicator"
+        }
+      },
+      "name": "Button3"
+    },
+    {
+      "from": [
+        7,
+        2,
+        6.5
+      ],
+      "to": [
+        9,
+        3,
+        8.5
+      ],
+      "rotation": {
+        "angle": 0,
+        "axis": "y",
+        "origin": [
+          0,
+          0,
+          0.5
+        ]
+      },
+      "faces": {
+        "north": {
+          "uv": [
+            2,
+            11,
+            4,
+            12
+          ],
+          "texture": "#redstone_bridge"
+        },
+        "east": {
+          "uv": [
+            2,
+            13,
+            4,
+            14
+          ],
+          "texture": "#redstone_bridge"
+        },
+        "south": {
+          "uv": [
+            2,
+            11,
+            4,
+            12
+          ],
+          "texture": "#redstone_bridge"
+        },
+        "west": {
+          "uv": [
+            2,
+            11,
+            4,
+            12
+          ],
+          "texture": "#redstone_bridge"
+        },
+        "up": {
+          "uv": [
+            2,
+            11,
+            4,
+            13
+          ],
+          "texture": "#redstone_bridge"
+        }
+      },
+      "name": "Button4"
+    },
+    {
+      "from": [
+        8.125,
+        2,
+        3.5
+      ],
+      "to": [
+        10.125,
+        3,
+        5.5
+      ],
+      "rotation": {
+        "angle": 0,
+        "axis": "y",
+        "origin": [
+          0,
+          0,
+          0.5
+        ]
+      },
+      "faces": {
+        "north": {
+          "uv": [
+            2,
+            11,
+            4,
+            12
+          ],
+          "texture": "#redstone_bridge"
+        },
+        "east": {
+          "uv": [
+            2,
+            13,
+            4,
+            14
+          ],
+          "texture": "#redstone_bridge"
+        },
+        "south": {
+          "uv": [
+            2,
+            11,
+            4,
+            12
+          ],
+          "texture": "#redstone_bridge"
+        },
+        "west": {
+          "uv": [
+            2,
+            11,
+            4,
+            12
+          ],
+          "texture": "#redstone_bridge"
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#indicator"
+        }
+      },
+      "name": "Button5"
+    },
+    {
+      "from": [
+        5.875,
+        2,
+        3.5
+      ],
+      "to": [
+        7.875,
+        3,
+        5.5
+      ],
+      "rotation": {
+        "angle": 0,
+        "axis": "y",
+        "origin": [
+          0,
+          0,
+          0.5
+        ]
+      },
+      "faces": {
+        "north": {
+          "uv": [
+            2,
+            11,
+            4,
+            12
+          ],
+          "texture": "#redstone_bridge"
+        },
+        "east": {
+          "uv": [
+            2,
+            13,
+            4,
+            14
+          ],
+          "texture": "#redstone_bridge"
+        },
+        "south": {
+          "uv": [
+            2,
+            11,
+            4,
+            12
+          ],
+          "texture": "#redstone_bridge"
+        },
+        "west": {
+          "uv": [
+            2,
+            11,
+            4,
+            12
+          ],
+          "texture": "#redstone_bridge"
+        },
+        "up": {
+          "uv": [
+            2,
+            11,
+            4,
+            13
+          ],
+          "texture": "#redstone_bridge"
+        }
+      },
+      "name": "Button6"
+    },
+    {
+      "from": [
+        5,
+        2,
+        12.6
+      ],
+      "to": [
+        7,
+        3,
+        14.25
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            1
+          ],
+          "texture": "#brass"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            1
+          ],
+          "texture": "#brass"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            16,
+            1
+          ],
+          "texture": "#brass"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            16,
+            1
+          ],
+          "texture": "#brass"
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#brass"
+        }
+      },
+      "name": "Button7"
+    },
+    {
+      "from": [
+        9,
+        2,
+        12.6
+      ],
+      "to": [
+        11,
+        3,
+        14.25
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            1
+          ],
+          "texture": "#brass"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            1
+          ],
+          "texture": "#brass"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            16,
+            1
+          ],
+          "texture": "#brass"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            16,
+            1
+          ],
+          "texture": "#brass"
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#brass"
+        }
+      },
+      "name": "Button8"
+    }
+  ],
+  "display": {
+    "gui": {
+      "rotation": [
+        30,
+        225,
+        0
+      ],
+      "translation": [
+        0,
+        3.5,
+        0
+      ],
+      "scale": [
+        0.76,
+        0.76,
+        0.76
+      ]
+    },
+    "ground": {
+      "translation": [
+        0,
+        3,
+        0
+      ],
+      "scale": [
+        0.65,
+        0.65,
+        0.65
+      ]
+    }
+  },
+  "render_type": "minecraft:cutout"
+}

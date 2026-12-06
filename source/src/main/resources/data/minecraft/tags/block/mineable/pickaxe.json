@@ -4,6 +4,7 @@
     "sablehorizon:blaze_cockpit",
     "sablehorizon:radar_scanner",
     "sablehorizon:vehicle_station",
-    "sablehorizon:look_here"
+    "sablehorizon:look_here",
+    "sablehorizon:vehicle_controller"
   ]
 }

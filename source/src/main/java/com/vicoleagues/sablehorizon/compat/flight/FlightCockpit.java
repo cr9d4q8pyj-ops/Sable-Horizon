@@ -1,6 +1,11 @@
 package com.vicoleagues.sablehorizon.compat.flight;
 
 import ace.flight.api.IFCCThruster;
+import ace.flight.physics.AllocationResult;
+import ace.flight.physics.FlightPhysicsController;
+import com.vicoleagues.sablehorizon.cockpit.CockpitBlock;
+import com.vicoleagues.sablehorizon.cockpit.ThrustFeedback;
+import com.vicoleagues.sablehorizon.navigation.NavigationData;
 import ace.flight.api.WrenchContributor;
 import ace.flight.block.FlightControlComputerBlockEntity;
 import ace.flight.block.SmartVectorThrusterBlockEntity;
@@ -33,6 +38,11 @@ public final class FlightCockpit extends FlightControlComputerBlockEntity implem
     private long sampled = Long.MIN_VALUE;
     private long scanned = Long.MIN_VALUE;
     private long deadline;
+    private java.util.UUID pilotSession;
+    private boolean holding;
+    private final ThrustFeedback thrustFeedback = new ThrustFeedback();
+    private AllocationResult lastDiagnosticSample;
+    private boolean markerReference;
     private double[] requestedForce = new double[3], requestedTorque = new double[3];
     private String state = "WAITING";
     private CockpitTelemetry clientTelemetry = CockpitTelemetry.INITIAL;
@@ -60,9 +70,40 @@ public final class FlightCockpit extends FlightControlComputerBlockEntity implem
     @Override public void sable$tick(ServerSubLevel sub) { cockpitTick(); }
     @Override public void cockpitTick() {
         if (!(level instanceof ServerLevel) || sampled == level.getGameTime()) return;
+        boolean continuous = sampled == level.getGameTime() - 1;
         sampled = level.getGameTime();
-        if (working && sampled >= deadline) stopCockpit();
-        if (scanned == Long.MIN_VALUE || sampled - scanned >= 20) { scan(); syncTelemetry(); }
+        int previousHints = thrustFeedback.visible();
+        boolean previousReference = markerReference;
+        if (!continuous) thrustFeedback.clear();
+        if (working && sampled >= deadline) {
+            if (pilotSession != null) stopPilot(pilotSession);
+            else stopCockpit();
+        }
+        boolean needsScan = scanned == Long.MIN_VALUE || sampled - scanned >= 20;
+        if (needsScan) scan();
+        updateThrustFeedback();
+        if (needsScan || previousHints != thrustFeedback.visible()
+                || thrustFeedback.visible() != 0 && previousReference != markerReference) syncTelemetry();
+    }
+
+    private void updateThrustFeedback() {
+        AllocationResult result = getLastResult();
+        if (!working || workDryRun || result == null || result == lastDiagnosticSample) {
+            thrustFeedback.clear();
+            lastDiagnosticSample = result;
+            return;
+        }
+        lastDiagnosticSample = result;
+        ServerSubLevel sub = parent();
+        if (sub == null) {
+            thrustFeedback.clear();
+            return;
+        }
+        var binding = NavigationData.get(sub.getLevel()).bindings.get(sub.getUniqueId());
+        markerReference = navigation != null && binding != null && binding.forward != null && !binding.headingBlocked;
+        Direction front = markerReference ? binding.forward : getBlockState().getValue(CockpitBlock.FACING);
+        thrustFeedback.sample(front, FlightPhysicsController.getMass(sub), FlightPhysicsController.getInertiaTensor(sub),
+                result.targetForce(), result.actualForce(), result.targetTorque(), result.actualTorque());
     }
 
     private void scan() {
@@ -129,7 +170,7 @@ public final class FlightCockpit extends FlightControlComputerBlockEntity implem
 
     @Override public void sable$physicsTick(ServerSubLevel sub, RigidBodyHandle handle, double step) {
         cockpitTick();
-        if(navigation!=null&&!com.vicoleagues.sablehorizon.navigation.NavigationData.get(sub.getLevel()).eligible(sub.getLevel(),sub.getUniqueId())) { stopCockpit();return; }
+        if(navigation!=null&&pilotSession==null&&!holding&&!com.vicoleagues.sablehorizon.navigation.NavigationData.get(sub.getLevel()).eligible(sub.getLevel(),sub.getUniqueId())) { stopCockpit();return; }
         if (!working) return; // Detection alone must not write engine commands.
         if (level.getGameTime() >= deadline || claimed.stream().anyMatch(e -> e.entity.isRemoved() || !e.ownedBy(worldPosition))) {
             stopCockpit(); return;
@@ -153,6 +194,10 @@ public final class FlightCockpit extends FlightControlComputerBlockEntity implem
     @Override public BlockPos getLinkedComputerPos() { return worldPosition; }
 
     @Override public void stopCockpit() {
+        thrustFeedback.clear();
+        lastDiagnosticSample = getLastResult();
+        pilotSession = null;
+        holding = false;
         navigation=null;
         working = false;
         for (Engine engine : claimed) if (!engine.entity.isRemoved() && engine.ownedBy(worldPosition)) {
@@ -168,7 +213,7 @@ public final class FlightCockpit extends FlightControlComputerBlockEntity implem
     }
     public int detectedCount() { return detected.size(); }
     public int claimedCount() { return claimed.size(); }
-    @Override public boolean animationWorking() { return telemetry().state().equals("CONTROLLED")&&telemetry().controlled()>0; }
+    @Override public boolean animationWorking() { return (telemetry().state().equals("CONTROLLED") || telemetry().state().equals("HOLDING")) && telemetry().controlled()>0; }
     @Override public boolean supportsNavigation() { return true; }
     @Override public void configureNavigation(double speed,double acceleration){
         com.vicoleagues.sablehorizon.navigation.FlightLimits.check(speed,acceleration);
@@ -182,6 +227,39 @@ public final class FlightCockpit extends FlightControlComputerBlockEntity implem
         navigationPid=java.util.Objects.requireNonNull(settings);
         if(navigation!=null)navigation.pid(settings);
     }
+    @Override public boolean canPilot(java.util.UUID session) {
+        return pilotSession == null || pilotSession.equals(session);
+    }
+    @Override public void pilot(java.util.UUID session, int keys, Direction forward) {
+        if (!canPilot(session)) throw new IllegalStateException("sablehorizon.controller.occupied");
+        com.vicoleagues.sablehorizon.control.PilotInput.validateMask(keys);
+        var sub = parent();
+        if (sub == null) throw new IllegalStateException("sablehorizon.controller.assemble");
+        if (!working) requestWrench(new double[3], new double[3]);
+        pilotSession = session;
+        holding = false;
+        state = "CONTROLLED";
+        if (navigation == null) navigation = new HoverController();
+        navigation.limits(navigationSpeed, navigationAcceleration);
+        navigation.pid(tuning.effective(navigationPid));
+        navigation.manual(keys, forward, sub.logicalPose().orientation());
+        deadline = level.getGameTime() + 12;
+    }
+    @Override public void stopPilot(java.util.UUID session) {
+        if (!session.equals(pilotSession)) return;
+        var sub = parent();
+        if (sub == null || !working || navigation == null) {
+            stopCockpit();
+            return;
+        }
+        navigation.hold(com.vicoleagues.sablehorizon.navigation.NavigationService.cockpitPosition(sub, this),
+                sub.logicalPose().orientation());
+        pilotSession = null;
+        holding = true;
+        deadline = Long.MAX_VALUE;
+        state = "HOLDING";
+        syncTelemetry();
+    }
     @Override public void navigateTo(org.joml.Vector3dc target, org.joml.Quaterniondc orientation) {
         var sub=parent();
         if(sub==null||!com.vicoleagues.sablehorizon.navigation.NavigationData.get(sub.getLevel()).eligible(sub.getLevel(),sub.getUniqueId())) throw new IllegalStateException("没有有效导航绑定");
@@ -194,7 +272,8 @@ public final class FlightCockpit extends FlightControlComputerBlockEntity implem
     public CockpitTelemetry telemetry() {
         if (!(level instanceof ServerLevel)) return clientTelemetry;
         return new CockpitTelemetry(state, detected.size(), claimed.size(),
-                (int) detected.stream().filter(e -> e.busy() && !e.ownedBy(worldPosition)).count());
+                (int) detected.stream().filter(e -> e.busy() && !e.ownedBy(worldPosition)).count(),
+                thrustFeedback.visible(), markerReference);
     }
     private void syncTelemetry() { if (level instanceof ServerLevel && !isRemoved()) sendData(); }
     @Override public boolean addToGoggleTooltip(List<Component> tooltip, boolean sneaking) { return telemetry().append(tooltip); }

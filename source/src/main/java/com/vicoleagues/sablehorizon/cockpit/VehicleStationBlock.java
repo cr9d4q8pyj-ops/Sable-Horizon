@@ -8,7 +8,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -29,12 +28,11 @@ import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.phys.BlockHitResult;
 
-/** Station output is weak redstone power 15 for four game ticks per arrival edge. */
+/** Station outputs weak redstone power 15 while a vehicle is stably docked. */
 public final class VehicleStationBlock extends BaseEntityBlock implements IWrenchable {
     public static final MapCodec<VehicleStationBlock> CODEC=simpleCodec(VehicleStationBlock::new);
     public static final DirectionProperty FACING=BlockStateProperties.HORIZONTAL_FACING;
     public static final BooleanProperty POWERED=BlockStateProperties.POWERED;
-    public static final int PULSE_TICKS=4;
     public VehicleStationBlock(Properties properties) {
         super(properties);registerDefaultState(stateDefinition.any().setValue(FACING,Direction.NORTH).setValue(POWERED,false));
     }
@@ -63,7 +61,6 @@ public final class VehicleStationBlock extends BaseEntityBlock implements IWrenc
         if(!state.is(CockpitContent.STATION.get())||state.getValue(POWERED)==powered)return;
         level.setBlock(pos,state.setValue(POWERED,powered),Block.UPDATE_CLIENTS);
         notifyLoadedNeighbors(level,pos);
-        if(powered)level.scheduleTick(pos,state.getBlock(),PULSE_TICKS);
     }
     private static void notifyLoadedNeighbors(ServerLevel level,BlockPos pos) {
         for(Direction direction:Direction.values()) {
@@ -72,7 +69,6 @@ public final class VehicleStationBlock extends BaseEntityBlock implements IWrenc
                 level.neighborChanged(neighbor,CockpitContent.STATION.get(),pos);
         }
     }
-    @Override protected void tick(BlockState state,ServerLevel level,BlockPos pos,RandomSource random){power(level,pos,false);}
     @Override protected void onRemove(BlockState state,Level level,BlockPos pos,BlockState replacement,boolean moving) {
         if(!state.is(replacement.getBlock())&&level instanceof ServerLevel server) {
             if(NavigationAccess.entity(server,pos) instanceof MachineInfoBlockEntity info)info.removeStation();

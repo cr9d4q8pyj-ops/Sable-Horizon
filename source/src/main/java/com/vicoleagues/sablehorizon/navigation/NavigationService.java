@@ -60,6 +60,39 @@ public final class NavigationService {
         catch(RuntimeException failure) { if(previous==null)data.bindings.remove(binding.vehicle);else data.bindings.put(previous.vehicle,previous); throw failure; }
         data.setDirty();
     }
+    public static boolean isDocked(ServerLevel level, NavigationData.Binding binding, UUID stationId) {
+        if (!binding.route.stops().get(binding.next).station().equals(stationId)) return false;
+        var station = NavigationData.get(level).stations.get(stationId);
+        var raw = SubLevelContainer.getContainer(level).getSubLevel(binding.vehicle);
+        if (station == null || !(raw instanceof ServerSubLevel sub)) return false;
+        var cab = cockpit(sub);
+        if (cab == null) return false;
+        var point = cockpitPosition(sub, cab);
+        var handle = RigidBodyHandle.of(sub);
+        var omega = handle.getAngularVelocity(new Vector3d());
+        var center = sub.logicalPose().transformPosition(new Vector3d(sub.getMassTracker().getCenterOfMass()));
+        var velocity = omega.cross(new Vector3d(point).sub(center), new Vector3d())
+                .add(handle.getLinearVelocity(new Vector3d()));
+        return point.distance(station.target()) <= POSITION_TOLERANCE
+                && velocity.length() <= SPEED_TOLERANCE && omega.length() <= 0.05
+                && HeadingGuidance.error(sub.logicalPose().orientation(), binding.orientation) <= ATTITUDE_TOLERANCE;
+    }
+
+    public static void resumeFrom(ServerLevel level, UUID vehicle, int stop) {
+        var data = NavigationData.get(level);
+        var binding = data.bindings.get(vehicle);
+        if (binding == null || stop < 0 || stop >= binding.route.stops().size()
+                || binding.stopped() || !data.valid(binding.dimension, binding.route))
+            throw new IllegalStateException("sablehorizon.controller.invalid_route");
+        pause(level, vehicle, false);
+        binding.next = stop;
+        binding.destination = null;
+        binding.headingStop = -1;
+        binding.headingPhase = null;
+        binding.status = "CLIMBING";
+        data.setDirty();
+    }
+
     public static void unbind(ServerLevel level, UUID vehicle) {
         try {
             var sub=SubLevelContainer.getContainer(level).getSubLevel(vehicle);
@@ -202,7 +235,7 @@ public final class NavigationService {
             b.bestError=Double.POSITIVE_INFINITY;b.stalled=0;recover(control,b);data.setDirty();return;
         }
         if(step.arrived()) {
-            // Loaded-only: never wake a station's chunk or queue a stale redstone pulse.
+            // Arrival visuals only touch already loaded stations. Occupancy owns redstone output.
             var entity=NavigationAccess.entity(level,station.pos());
             if(entity instanceof com.vicoleagues.sablehorizon.cockpit.MachineInfoBlockEntity info)info.vehicleArrived(station.id());
             data.setDirty();
