@@ -3,6 +3,7 @@
 import hashlib
 import argparse
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -72,7 +73,7 @@ arguments = ["--release", "21", "-proc:none", "-encoding", "UTF-8", "-implicit:n
 arguments += [str(path) for path in sources]
 argfile = check / "javac.args"
 argfile.write_text("\n".join(json.dumps(value, ensure_ascii=False) for value in arguments))
-javac = root.parent / ".tools/jdk-21/Contents/Home/bin/javac"
+javac = Path(os.environ["JAVA_HOME"])/"bin/javac" if "JAVA_HOME" in os.environ else root.parent / ".tools/jdk-21/Contents/Home/bin/javac"
 result = subprocess.run([str(javac), "-J-Xmx2G", "@" + str(argfile)], capture_output=True, text=True)
 (output.parent / "javac.log").write_text(result.stdout + result.stderr)
 (output.parent / "environment.json").write_text(json.dumps({"classpath": classpath, "output": str(output), "neo_version":neo_version,"sources": len(sources), "java_fingerprint": fingerprint.hexdigest(), "exit_code": result.returncode}, indent=2))

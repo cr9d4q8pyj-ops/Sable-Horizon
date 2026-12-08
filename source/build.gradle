@@ -30,7 +30,7 @@ neoForge {
         gameTestServer {
             type = 'gameTestServer'
             gameDirectory = file('../runtime/gametest')
-            systemProperty 'neoforge.enabledGameTestNamespaces', providers.gradleProperty('testNamespaces').getOrElse('sablehorizon,sablehorizon_v060')
+            systemProperty 'neoforge.enabledGameTestNamespaces', providers.gradleProperty('testNamespaces').getOrElse('sablehorizon,sablehorizon_v060,sablehorizon_v061')
             jvmArgument '-Dsablehorizon.testTicks=' + providers.gradleProperty('testTicks').getOrElse('6000')
             jvmArgument '-Dsablehorizon.disableMixins=' + providers.gradleProperty('disableMixins').getOrElse('false')
             jvmArgument '-Dsablehorizon.railTests=' + providers.gradleProperty('railTests').getOrElse('true')
@@ -73,4 +73,5 @@ tasks.named('jar', Jar) {
     exclude 'com/vicoleagues/sablehorizon/gametest/**'
     exclude 'data/sablehorizon/structure/empty.nbt'
     exclude 'data/sablehorizon_v060/**'
+    exclude 'data/sablehorizon_v061/**'
 }

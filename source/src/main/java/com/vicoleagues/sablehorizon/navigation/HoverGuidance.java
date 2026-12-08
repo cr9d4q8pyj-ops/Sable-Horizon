@@ -49,7 +49,8 @@ public final class HoverGuidance {
     private void resetPosition(){xPid.reset();yPid.reset();zPid.reset();}
     public void target(Vector3dc position,Quaterniondc orientation) {
         if(!position.isFinite()||!Double.isFinite(orientation.lengthSquared())||orientation.lengthSquared()<0.5)throw new IllegalArgumentException("无效导航目标");
-        if(target.distanceSquared(position)>1e-8)resetPosition();
+        if(Math.abs(target.y-position.y())>1e-8)yPid.reset();
+        if(Math.abs(target.x-position.x())+Math.abs(target.z-position.z())>1e-8){xPid.reset();zPid.reset();}
         var normalized=new Quaterniond(orientation).normalize();
         if(Math.abs(attitude.dot(normalized))<1-1e-10)stabilization.reset();
         target.set(position);attitude.set(normalized);
@@ -83,11 +84,17 @@ public final class HoverGuidance {
         double speedLimit=Math.min(maxSpeed,brakingSpeed);
         boolean near=error.lengthSquared()<4;
         boolean horizontalIntegral=near&&maneuverAuthority>0.99;
+        // Long horizontal legs must not dilute altitude correction or disable its trim.
+        double verticalRamp = 0.5 * plannedAcceleration;
+        double verticalLimit = Math.min(maxSpeed, Math.sqrt(verticalRamp * verticalRamp
+                + 2 * plannedAcceleration * Math.abs(error.y)) - verticalRamp);
         Vector3d desiredVelocity=new Vector3d(
                 xPid.update(error.x,velocity.x(),step,HORIZONTAL_POSITION,speedLimit,0.5,horizontalIntegral),
-                yPid.update(error.y,velocity.y(),step,pid.altitude(),speedLimit,0.5,near),
+                Math.clamp(yPid.update(error.y,velocity.y(),step,pid.altitude(),verticalLimit,0.5,Math.abs(error.y)<2),-verticalLimit,verticalLimit),
                 zPid.update(error.z,velocity.z(),step,HORIZONTAL_POSITION,speedLimit,0.5,horizontalIntegral));
-        limit(desiredVelocity,speedLimit);
+        double horizontalBudget=Math.sqrt(Math.max(0,speedLimit*speedLimit-desiredVelocity.y*desiredVelocity.y));
+        double horizontalSpeed=Math.hypot(desiredVelocity.x,desiredVelocity.z);
+        if(horizontalSpeed>horizontalBudget){double scale=horizontalBudget/horizontalSpeed;desiredVelocity.x*=scale;desiredVelocity.z*=scale;}
         if (manualVelocity != null) {
             if (!manualVelocity.isFinite()) throw new IllegalArgumentException("Invalid manual velocity");
             desiredVelocity.set(manualVelocity);

@@ -134,7 +134,7 @@
   "sablehorizon.guide.blaze_cockpit.4": "用含两个不同位置站点的时刻表绑定；扳手潜行右键回收。",
   "sablehorizon.guide.radar_scanner.1": "空手右键查看已绑定载具的名称、位置、状态与下一站。",
   "sablehorizon.guide.radar_scanner.2": "使用界面翻页按钮查看其他载具。",
-  "sablehorizon.guide.radar_scanner.3": "雷达为只读信息表；扳手潜行右键回收。",
+  "sablehorizon.guide.radar_scanner.3": "选择载具后可召回至同维度站点：正常航班 1 珍珠，无航班或故障 5，创造免费。",
   "sablehorizon.guide.vehicle_station.1": "放在静止地形上；空手右键设置名称、停靠高度与机头朝向。",
   "sablehorizon.guide.vehicle_station.2": "手持时刻表右键本站，按点击顺序添加站序。",
   "sablehorizon.guide.vehicle_station.3": "连接显示链接器，可选预计到站时间、前方站数或当前状态。",
@@ -204,5 +204,14 @@
   "sablehorizon.guide.vehicle_controller.3": "首次操纵暂停航班；退出后驾驶室自稳等待。",
   "sablehorizon.guide.vehicle_controller.4": "配置页选择起始站并点击继续航班。",
   "sablehorizon.cockpit.state.HOLDING": "自稳等待",
-  "sablehorizon.controller.free_view_hint": "载具操纵中 · 右键/Esc 退出 · 退出后自稳等待"
+  "sablehorizon.controller.free_view_hint": "载具操纵中 · 右键/Esc 退出 · 退出后自稳等待",
+  "sablehorizon.ui.recall": "召回载具",
+  "sablehorizon.ui.recall_here": "召回至此",
+  "sablehorizon.ui.recall_back": "返回载具列表",
+  "sablehorizon.ui.recall_target": "召回 %s · 消耗 %s 个末影珍珠",
+  "sablehorizon.ui.recall_no_stations": "该维度没有可用站点",
+  "sablehorizon.ui.recall_dock": "停靠高度 +%s · 航向 %s°",
+  "sablehorizon.ui.recall_cost": "召回费用：%s 个末影珍珠",
+  "sablehorizon.ui.recall_success": "载具召回成功，消耗 %s 个末影珍珠；航班已暂停",
+  "sablehorizon.navigation.state.NO_FLIGHT": "无航班"
 }

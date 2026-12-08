@@ -134,7 +134,7 @@
   "sablehorizon.guide.blaze_cockpit.4": "Bind a schedule with two distinct station locations. Sneak-use a wrench to pick up.",
   "sablehorizon.guide.radar_scanner.1": "Right-click empty-handed to view bound vehicle names, positions, states and next stops.",
   "sablehorizon.guide.radar_scanner.2": "Use the page buttons to view more vehicles.",
-  "sablehorizon.guide.radar_scanner.3": "The radar is read-only. Sneak-use a wrench to pick up.",
+  "sablehorizon.guide.radar_scanner.3": "Recall to a station in the same dimension: 1 pearl for valid flights, 5 for no flight or faults; free in Creative.",
   "sablehorizon.guide.vehicle_station.1": "Place on stationary terrain. Right-click empty-handed to set name, dock height and heading.",
   "sablehorizon.guide.vehicle_station.2": "Right-click with a schedule to append this station in order.",
   "sablehorizon.guide.vehicle_station.3": "Attach a Display Link for estimated arrivals, remaining stops or flight states.",
@@ -204,5 +204,14 @@
   "sablehorizon.guide.vehicle_controller.3": "First input pauses the flight. Exit to stabilized standby.",
   "sablehorizon.guide.vehicle_controller.4": "Choose a starting stop and resume the flight in configuration.",
   "sablehorizon.cockpit.state.HOLDING": "Stabilized standby",
-  "sablehorizon.controller.free_view_hint": "Piloting · Right-click/Esc to exit · Stabilized standby on exit"
+  "sablehorizon.controller.free_view_hint": "Piloting · Right-click/Esc to exit · Stabilized standby on exit",
+  "sablehorizon.ui.recall": "Recall vehicle",
+  "sablehorizon.ui.recall_here": "Recall here",
+  "sablehorizon.ui.recall_back": "Back to vehicles",
+  "sablehorizon.ui.recall_target": "Recall %s · Cost: %s ender pearls",
+  "sablehorizon.ui.recall_no_stations": "No stations available in this dimension",
+  "sablehorizon.ui.recall_dock": "Dock height +%s · Heading %s°",
+  "sablehorizon.ui.recall_cost": "Recall cost: %s ender pearls",
+  "sablehorizon.ui.recall_success": "Vehicle recalled, %s ender pearls used; flight paused",
+  "sablehorizon.navigation.state.NO_FLIGHT": "No flight"
 }

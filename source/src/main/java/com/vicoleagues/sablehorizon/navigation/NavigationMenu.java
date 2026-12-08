@@ -26,6 +26,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 public final class NavigationMenu extends AbstractContainerMenu {
     public static final int RADAR=0,STATION=1,SCHEDULE=2,COCKPIT=3,PAGE_SIZE=6;
     public static final int RENAME=1,ADD=2,REMOVE=3,UP=4,DOWN=5,WAIT=6,PAGE=7,CRUISE_HEIGHT=8,FLIGHT_SETTINGS=9,PID_SETTINGS=10,STATION_SETTINGS=11;
+    public static final int SELECT_RECALL=12,RECALL=13,BACK_RECALL=14;
     public final int kind;
     public final BlockPos pos;
     public final InteractionHand hand;
@@ -33,6 +34,7 @@ public final class NavigationMenu extends AbstractContainerMenu {
     private final Player viewer;
     private final net.minecraft.world.level.Level openedLevel;
     private int page;
+    private UUID recallVehicle;
     private long lastAction=Long.MIN_VALUE,lastBroadcast=Long.MIN_VALUE;
     private String error="";
     private String notice="";
@@ -63,7 +65,7 @@ public final class NavigationMenu extends AbstractContainerMenu {
     }
     private void refresh(ServerPlayer player) {
         CompoundTag next;
-        try { next=snapshot(player,kind,pos,hand,page,error); }
+        try { next=kind==RADAR&&recallVehicle!=null?recallSnapshot(player):snapshot(player,kind,pos,hand,page,error); }
         catch(IllegalArgumentException|IllegalStateException failure) { next=new CompoundTag();next.putString("Error","界面数据暂不可用，请重新打开"); }
         next.putString("Notice",notice);
         if(!next.equals(display)) { display=next;PacketDistributor.sendToPlayer(player,new NavigationNetwork.Snapshot(containerId,next)); }
@@ -73,8 +75,22 @@ public final class NavigationMenu extends AbstractContainerMenu {
         long tick=player.level().getGameTime();if(tick==lastAction)return;lastAction=tick;
         try {
             error="";notice="";
-            if(action==PAGE) { page=Math.clamp(value,0,170);refresh(player);return; }
-            if(kind==COCKPIT) notice=CockpitManagement.edit(player,pos,action,text);
+            if(action==PAGE) { page=Math.clamp(value,0,255);refresh(player);return; }
+            if(kind==RADAR) {
+                if(!player.getAbilities().mayBuild)throw new IllegalStateException("当前游戏模式不能召回载具");
+                if(action==BACK_RECALL){recallVehicle=null;page=0;}
+                else if(action==SELECT_RECALL&&recallVehicle==null){
+                    var rows=display.getList("Rows",net.minecraft.nbt.Tag.TAG_COMPOUND);
+                    if(row<0||row>=rows.size())throw new IllegalArgumentException("请先选择载具");
+                    recallVehicle=UUID.fromString(rows.getCompound(row).getString("Vehicle"));page=0;
+                }else if(action==RECALL&&recallVehicle!=null){
+                    var rows=display.getList("Rows",net.minecraft.nbt.Tag.TAG_COMPOUND);
+                    if(row<0||row>=rows.size())throw new IllegalArgumentException("请先选择目标站点");
+                    int charged=VehicleRecall.recall(player,recallVehicle,UUID.fromString(rows.getCompound(row).getString("Station")));
+                    notice=net.minecraft.network.chat.Component.translatable("sablehorizon.ui.recall_success",charged).getString();recallVehicle=null;page=0;
+                }else throw new IllegalArgumentException("未知雷达操作");
+            }
+            else if(kind==COCKPIT) notice=CockpitManagement.edit(player,pos,action,text);
             else if(kind==STATION&&player.getAbilities().mayBuild
                     &&NavigationAccess.entity(player.serverLevel(),pos) instanceof MachineInfoBlockEntity info){
                 if(action==RENAME)info.rename(text);
@@ -85,6 +101,22 @@ public final class NavigationMenu extends AbstractContainerMenu {
             else throw new IllegalArgumentException("该操作不适用于当前界面");
         } catch(IllegalArgumentException|IllegalStateException failure) { error=failure.getMessage()==null?"操作失败":failure.getMessage(); }
         refresh(player);
+    }
+    private CompoundTag recallSnapshot(ServerPlayer player){
+        var data=NavigationData.get(player.serverLevel());String dimension=VehicleRecall.dimension(player,recallVehicle);
+        var out=new CompoundTag();out.putString("Error",error);out.putBoolean("RecallSelection",true);
+        var binding=data.bindings.get(recallVehicle);var contact=RadarContacts.get(player.server).contacts.get(recallVehicle);
+        out.putString("RecallName",binding!=null?binding.vehicleName:contact.name);
+        out.putInt("RecallCost",player.getAbilities().instabuild?0:VehicleRecall.cost(data,recallVehicle));
+        var stations=data.stations.values().stream().filter(station->station.dimension().equals(dimension))
+                .sorted(Comparator.comparing(NavigationData.Station::name).thenComparing(station->station.id().toString())).toList();
+        int current=Math.clamp(page,0,Math.max(0,(stations.size()-1)/PAGE_SIZE));out.putInt("Page",current);out.putInt("Total",stations.size());
+        var rows=new ListTag();
+        for(var station:stations.subList(current*PAGE_SIZE,Math.min(stations.size(),(current+1)*PAGE_SIZE))){
+            var row=new CompoundTag();row.putString("Station",station.id().toString());row.putString("Name",station.name());
+            row.putString("Position",station.target().toString());station.settings().save(row);rows.add(row);
+        }
+        out.put("Rows",rows);return out;
     }
     private void editSchedule(ServerPlayer player,int action,String text,int value,int row) {
         var stack=player.getItemInHand(hand);var oldRoute=NavigationRoute.fromItem(stack);var stops=new ArrayList<>(oldRoute.stops());
@@ -147,9 +179,9 @@ public final class NavigationMenu extends AbstractContainerMenu {
             }
             out.put("Rows",rows);return out;
         }
-        var bindings=List.copyOf(data.bindings.values());int page=Math.clamp(requestedPage,0,Math.max(0,(bindings.size()-1)/PAGE_SIZE));
-        out.putInt("Page",page);out.putInt("Total",bindings.size());var rows=new ListTag();
-        for(var b:bindings.subList(page*PAGE_SIZE,Math.min(bindings.size(),(page+1)*PAGE_SIZE))) {
+        RadarContacts.get(player.server).sample(player.serverLevel());
+        var allRows=new ArrayList<CompoundTag>();
+        for(var b:List.copyOf(data.bindings.values())) {
             var row=new CompoundTag();row.putString("Vehicle",b.vehicle.toString());row.putString("Name",b.vehicleName);row.putString("Dimension",b.dimension);
             row.putString("State",b.status);row.putString("Fault",b.fault.length()>128?b.fault.substring(0,128):b.fault);
             row.putDouble("X",b.x);row.putDouble("Y",b.y);row.putDouble("Z",b.z);row.putDouble("Error",b.error);
@@ -160,8 +192,15 @@ public final class NavigationMenu extends AbstractContainerMenu {
             var level=player.server.getLevel(ResourceKey.create(Registries.DIMENSION,ResourceLocation.parse(b.dimension)));
             var sub=level==null?null:SubLevelContainer.getContainer(level).getSubLevel(b.vehicle);
             row.putBoolean("Retained",sub instanceof dev.ryanhcode.sable.sublevel.ServerSubLevel serverSub&&com.vicoleagues.sablehorizon.server.RetentionManager.shouldRetain(serverSub));
-            rows.add(row);
+            row.putInt("RecallCost",player.getAbilities().instabuild?0:VehicleRecall.cost(data,b.vehicle));allRows.add(row);
         }
+        for(var contact:RadarContacts.get(player.server).contacts.values())if(!data.bindings.containsKey(contact.id)){
+            var row=new CompoundTag();row.putString("Vehicle",contact.id.toString());row.putString("Name",contact.name);row.putString("Dimension",contact.dimension);
+            row.putString("State","NO_FLIGHT");row.putString("Next","—");row.putDouble("X",contact.x);row.putDouble("Y",contact.y);row.putDouble("Z",contact.z);
+            row.putInt("RecallCost",player.getAbilities().instabuild?0:5);allRows.add(row);
+        }
+        int page=Math.clamp(requestedPage,0,Math.max(0,(allRows.size()-1)/PAGE_SIZE));out.putInt("Page",page);out.putInt("Total",allRows.size());
+        var rows=new ListTag();rows.addAll(allRows.subList(page*PAGE_SIZE,Math.min(allRows.size(),(page+1)*PAGE_SIZE)));
         out.put("Rows",rows);return out;
     }
 }

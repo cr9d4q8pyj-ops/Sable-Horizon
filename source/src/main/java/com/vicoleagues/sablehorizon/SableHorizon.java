@@ -35,6 +35,7 @@ public final class SableHorizon {
         NeoForge.EVENT_BUS.addListener(com.vicoleagues.sablehorizon.navigation.NavigationCommands::register);
         NeoForge.EVENT_BUS.addListener((LevelTickEvent.Post event) -> {
             if (event.getLevel() instanceof net.minecraft.server.level.ServerLevel level) {
+                if (level instanceof com.vicoleagues.sablehorizon.server.RetainedBlockEntityTicks retained) retained.horizon$tickIfIdle();
                 com.vicoleagues.sablehorizon.navigation.NavigationService.tick(level);
                 RetentionManager.sample(level);
             }

@@ -2,6 +2,7 @@
 """Run data, codec and ideal guidance checks; no game, server, network or Gradle."""
 import hashlib
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -16,7 +17,7 @@ staged = Path(tempfile.gettempdir()) / ("sablehorizon-data-check-" + hashlib.sha
 if staged.exists():
     shutil.rmtree(staged)
 shutil.copytree(environment["output"], staged)
-java = root.parent / ".tools/jdk-21/Contents/Home/bin/java"
+java = Path(os.environ["JAVA_HOME"])/"bin/java" if "JAVA_HOME" in os.environ else root.parent / ".tools/jdk-21/Contents/Home/bin/java"
 classpath = ":".join([str(staged), *environment["classpath"]])
 result = subprocess.run([str(java), "-cp", classpath,
                          "com.vicoleagues.sablehorizon.navigation.NavigationDataChecks"],

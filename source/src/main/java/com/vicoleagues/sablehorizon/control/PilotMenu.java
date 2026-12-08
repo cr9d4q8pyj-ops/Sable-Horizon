@@ -30,6 +30,7 @@ public final class PilotMenu extends AbstractContainerMenu {
     private boolean engaged;
     private long lastInput = Long.MIN_VALUE, lastAction = Long.MIN_VALUE, lastSnapshot = Long.MIN_VALUE;
     private String error = "", notice = "";
+    public boolean controls(UUID id){return id.equals(vehicle);}
     public CompoundTag display = new CompoundTag();
 
     public PilotMenu(int id, Inventory inventory, RegistryFriendlyByteBuf buffer) {

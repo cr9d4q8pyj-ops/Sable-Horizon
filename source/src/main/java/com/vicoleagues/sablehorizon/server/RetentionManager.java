@@ -125,6 +125,14 @@ public final class RetentionManager {
         return before - state.entries.size();
     }
 
+    public static boolean hasRetainedEntries(ServerLevel level) {
+        return STATES.containsKey(level);
+    }
+    public static void recalled(ServerLevel level,Collection<ServerSubLevel> group){
+        var state=STATES.get(level);if(state==null)return;
+        for(var sub:group){var entry=state.entries.get(sub.getUniqueId());if(entry!=null){entry.frozenReason=null;entry.position.set(sub.logicalPose().position());}}
+    }
+
     public static boolean shouldRetain(ServerSubLevel sub) {
         if (!CompatibilityGate.available || sub == null || sub.isRemoved()) return false;
         State state = STATES.get(sub.getLevel());

@@ -40,6 +40,10 @@ public final class FlightCockpit extends FlightControlComputerBlockEntity implem
     private long deadline;
     private java.util.UUID pilotSession;
     private boolean holding;
+    private org.joml.Vector3d holdTarget;
+    private org.joml.Quaterniond holdOrientation;
+    private boolean restoreStandby;
+    private final com.vicoleagues.sablehorizon.navigation.PoseMotion standbyMotion=new com.vicoleagues.sablehorizon.navigation.PoseMotion();
     private final ThrustFeedback thrustFeedback = new ThrustFeedback();
     private AllocationResult lastDiagnosticSample;
     private boolean markerReference;
@@ -81,6 +85,25 @@ public final class FlightCockpit extends FlightControlComputerBlockEntity implem
         }
         boolean needsScan = scanned == Long.MIN_VALUE || sampled - scanned >= 20;
         if (needsScan) scan();
+        if (restoreStandby) {
+            var target = new org.joml.Vector3d(holdTarget);
+            var orientation = new org.joml.Quaterniond(holdOrientation);
+            try { holdPosition(target, orientation); }
+            catch (RuntimeException failure) {
+                stopCockpit();
+                SableHorizon.LOG.warn("Could not restore cockpit standby at {}", worldPosition, failure);
+            }
+        }
+        if(navigation!=null&&(holding||pilotSession!=null)){
+            var sub=parent();
+            if(sub!=null){
+                var handle=RigidBodyHandle.of(sub);var omega=handle.getAngularVelocity(new org.joml.Vector3d());
+                var point=com.vicoleagues.sablehorizon.navigation.NavigationService.cockpitPosition(sub,this);
+                var center=sub.logicalPose().transformPosition(FlightPhysicsController.getMassCenter(sub));
+                var velocity=omega.cross(new org.joml.Vector3d(point).sub(center),new org.joml.Vector3d()).add(handle.getLinearVelocity(new org.joml.Vector3d()));
+                navigation.motion(standbyMotion.sample(point,sub.logicalPose().orientation(),sampled,velocity,omega).velocity());
+            }
+        }
         updateThrustFeedback();
         if (needsScan || previousHints != thrustFeedback.visible()
                 || thrustFeedback.visible() != 0 && previousReference != markerReference) syncTelemetry();
@@ -198,6 +221,10 @@ public final class FlightCockpit extends FlightControlComputerBlockEntity implem
         lastDiagnosticSample = getLastResult();
         pilotSession = null;
         holding = false;
+        holdTarget = null;
+        holdOrientation = null;
+        restoreStandby = false;
+        standbyMotion.reset();
         navigation=null;
         working = false;
         for (Engine engine : claimed) if (!engine.entity.isRemoved() && engine.ownedBy(worldPosition)) {
@@ -238,12 +265,15 @@ public final class FlightCockpit extends FlightControlComputerBlockEntity implem
         if (!working) requestWrench(new double[3], new double[3]);
         pilotSession = session;
         holding = false;
+        holdTarget = null;
+        holdOrientation = null;
         state = "CONTROLLED";
         if (navigation == null) navigation = new HoverController();
         navigation.limits(navigationSpeed, navigationAcceleration);
         navigation.pid(tuning.effective(navigationPid));
         navigation.manual(keys, forward, sub.logicalPose().orientation());
         deadline = level.getGameTime() + 12;
+        setChanged();
     }
     @Override public void stopPilot(java.util.UUID session) {
         if (!session.equals(pilotSession)) return;
@@ -252,18 +282,32 @@ public final class FlightCockpit extends FlightControlComputerBlockEntity implem
             stopCockpit();
             return;
         }
-        navigation.hold(com.vicoleagues.sablehorizon.navigation.NavigationService.cockpitPosition(sub, this),
+        holdPosition(com.vicoleagues.sablehorizon.navigation.NavigationService.cockpitPosition(sub, this),
                 sub.logicalPose().orientation());
+    }
+    @Override public void holdPosition(org.joml.Vector3dc position, org.joml.Quaterniondc orientation) {
+        if (!position.isFinite() || !Double.isFinite(orientation.lengthSquared()) || orientation.lengthSquared() < 0.5)
+            throw new IllegalArgumentException("无效悬停目标");
+        if (!working) requestWrench(new double[3], new double[3]);
+        if (navigation == null) navigation = new HoverController();
+        holdTarget = new org.joml.Vector3d(position);
+        holdOrientation = com.vicoleagues.sablehorizon.navigation.HeadingGuidance.upright(orientation);
+        navigation.limits(navigationSpeed, navigationAcceleration);
+        navigation.pid(tuning.effective(navigationPid));
+        navigation.hold(holdTarget, holdOrientation);
+        restoreStandby = false;
         pilotSession = null;
         holding = true;
         deadline = Long.MAX_VALUE;
         state = "HOLDING";
+        setChanged();
         syncTelemetry();
     }
     @Override public void navigateTo(org.joml.Vector3dc target, org.joml.Quaterniondc orientation) {
         var sub=parent();
         if(sub==null||!com.vicoleagues.sablehorizon.navigation.NavigationData.get(sub.getLevel()).eligible(sub.getLevel(),sub.getUniqueId())) throw new IllegalStateException("没有有效导航绑定");
         if(!working)requestWrench(new double[3],new double[3]);
+        holding=false;holdTarget=null;holdOrientation=null;restoreStandby=false;
         if(navigation==null)navigation=new HoverController();
         navigation.limits(navigationSpeed,navigationAcceleration);
         navigation.pid(navigationPid);
@@ -287,10 +331,33 @@ public final class FlightCockpit extends FlightControlComputerBlockEntity implem
         if (client) { clientTelemetry = CockpitTelemetry.read(tag); return; }
         working = false; linkedThrusters.clear(); linkedControllerEntries.clear();
         state = "WAITING"; scanned = Long.MIN_VALUE;
+        pilotSession=null;holding=false;navigation=null;claimed.clear();restoreStandby=false;holdTarget=null;holdOrientation=null;
+        if (tag.contains("Standby", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+            var saved=tag.getCompound("Standby");
+            var point=new org.joml.Vector3d(saved.getDouble("X"),saved.getDouble("Y"),saved.getDouble("Z"));
+            var orientation=new org.joml.Quaterniond(saved.getDouble("QX"),saved.getDouble("QY"),saved.getDouble("QZ"),saved.getDouble("QW"));
+            if(point.isFinite()&&Double.isFinite(orientation.lengthSquared())&&orientation.lengthSquared()>=0.5){
+                holdTarget=point;holdOrientation=orientation.normalize();restoreStandby=true;
+            }
+        }
     }
     @Override protected void write(CompoundTag tag, HolderLookup.Provider registries, boolean client) {
         super.write(tag, registries, client);
         tuning.save(tag);
+        if (!client) {
+            tag.remove("Standby");
+            var point=holdTarget;
+            var orientation=holdOrientation;
+            // An interrupted live session resumes as neutral standby, never saved key input.
+            var sub=pilotSession==null?null:parent();
+            if(sub!=null){point=com.vicoleagues.sablehorizon.navigation.NavigationService.cockpitPosition(sub,this);
+                orientation=com.vicoleagues.sablehorizon.navigation.HeadingGuidance.upright(sub.logicalPose().orientation());}
+            if(point!=null&&orientation!=null){
+                var saved=new CompoundTag();saved.putDouble("X",point.x);saved.putDouble("Y",point.y);saved.putDouble("Z",point.z);
+                saved.putDouble("QX",orientation.x);saved.putDouble("QY",orientation.y);saved.putDouble("QZ",orientation.z);saved.putDouble("QW",orientation.w);
+                tag.put("Standby",saved);
+            }
+        }
         if (client) telemetry().write(tag);
     }
     @Override public void remove() { stopCockpit(); super.remove(); }

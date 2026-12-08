@@ -13,6 +13,9 @@ public interface CockpitControl {
         throw new IllegalStateException("sablehorizon.controller.unavailable");
     }
     default void stopPilot(java.util.UUID session) {}
+    default void holdPosition(org.joml.Vector3dc position, org.joml.Quaterniondc orientation) {
+        throw new IllegalStateException("自稳控制接口不可用");
+    }
 
     default boolean animationWorking() { return false; }
     default boolean supportsNavigation() { return false; }

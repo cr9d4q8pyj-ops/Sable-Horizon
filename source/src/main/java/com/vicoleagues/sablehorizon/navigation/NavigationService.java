@@ -119,6 +119,7 @@ public final class NavigationService {
     public static void tick(ServerLevel level) {
         if(!level.tickRateManager().runsNormally()) return;
         observe(level);
+        if(level.getGameTime()%20==0)RadarContacts.get(level.getServer()).sample(level);
         var data=NavigationData.get(level);
         boolean restored=false;
         for(var binding:List.copyOf(data.bindings.values())) {
@@ -151,7 +152,10 @@ public final class NavigationService {
         if(OBSERVED.putIfAbsent(level,true)!=null)return;
         SubLevelContainer.getContainer(level).addObserver(new dev.ryanhcode.sable.api.sublevel.SubLevelObserver() {
             @Override public void onSubLevelRemoved(dev.ryanhcode.sable.sublevel.SubLevel sub,dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason reason) {
-                if(reason==dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason.REMOVED) NavigationData.get(level).removeBinding(sub.getUniqueId());
+                if(reason==dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason.REMOVED) {
+                    NavigationData.get(level).removeBinding(sub.getUniqueId());
+                    RadarContacts.get(level.getServer()).remove(sub.getUniqueId());
+                }else if(sub instanceof ServerSubLevel serverSub)RadarContacts.get(level.getServer()).remember(serverSub);
             }
         });
     }
@@ -175,7 +179,16 @@ public final class NavigationService {
         b.vehicleName = vehicleName(sub);
         b.x=point.x;b.y=point.y;b.z=point.z;
         if(level.getGameTime()%20==0)data.setDirty();
-        if(b.paused) { b.status="PAUSED";return; }
+        if(b.paused) {
+            b.status="PAUSED";
+            // Migrate older saves which persisted a paused flight but no standby target.
+            if(cab instanceof CockpitControl standby&&standby.supportsNavigation()&&!standby.animationWorking()){
+                for(var side:net.minecraft.core.Direction.values())if(NavigationAccess.entity(level,cab.getBlockPos().relative(side)) instanceof com.vicoleagues.sablehorizon.control.PilotBlockEntity){
+                    standby.holdPosition(point,HeadingGuidance.upright(sub.logicalPose().orientation()));break;
+                }
+            }
+            return;
+        }
         if(cab==null) { b.status="NO_COCKPIT";return; }
         var control=(CockpitControl)cab;
         if(!control.supportsNavigation()) { b.status="CONTROL_UNAVAILABLE";return; }

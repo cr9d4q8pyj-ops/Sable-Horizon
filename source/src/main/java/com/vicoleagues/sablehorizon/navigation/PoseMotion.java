@@ -11,6 +11,7 @@ public final class PoseMotion {
     private final Vector3d previousPosition=new Vector3d();
     private final Quaterniond previousRotation=new Quaterniond();
     private long previousTick=Long.MIN_VALUE;
+    public void reset(){previousTick=Long.MIN_VALUE;}
     public Sample sample(Vector3dc position,Quaterniondc rotation,long tick,Vector3dc initialVelocity,Vector3dc initialOmega) {
         Vector3d velocity=new Vector3d(initialVelocity),omega=new Vector3d(initialOmega);
         if(previousTick!=Long.MIN_VALUE&&tick-previousTick==1) {

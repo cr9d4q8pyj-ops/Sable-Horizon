@@ -7,6 +7,8 @@
   "mixins": [
     "PhysicsChunkTicketManagerMixin",
     "HoldingChunkMapMixin",
+    "RetainedBlockEntityTickMixin",
+    "ShipRespawnMixin",
     "AttachableBoxMixin",
     "BogeyConnectionMixin",
     "PropellerAirflowMixin"

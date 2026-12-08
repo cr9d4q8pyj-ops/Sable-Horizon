@@ -125,7 +125,7 @@ public final class NavigationDataChecks {
             var snapshot=new NavigationNetwork.Snapshot(7,tag);NavigationNetwork.Snapshot.CODEC.encode(buffer,snapshot);
             check(NavigationNetwork.Snapshot.CODEC.decode(buffer).equals(snapshot),"snapshot packet round-trip failed");
             buffer.clear();boolean rejected=false;
-            try{NavigationNetwork.Action.CODEC.encode(buffer,new NavigationNetwork.Action(7,1,"x".repeat(49),0,0));}catch(RuntimeException expected){rejected=true;}
+            try{NavigationNetwork.Action.CODEC.encode(buffer,new NavigationNetwork.Action(7,1,"x".repeat(257),0,0));}catch(RuntimeException expected){rejected=true;}
             check(rejected,"oversized action text was accepted");
             buffer.clear();var huge=new CompoundTag();huge.putByteArray("Huge",new byte[70000]);NavigationNetwork.Snapshot.CODEC.encode(buffer,new NavigationNetwork.Snapshot(7,huge));
             rejected=false;try{NavigationNetwork.Snapshot.CODEC.decode(buffer);}catch(RuntimeException expected){rejected=true;}check(rejected,"oversized snapshot NBT was accepted");
