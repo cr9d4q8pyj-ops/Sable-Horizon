@@ -27,7 +27,8 @@ public final class NavigationNetwork {
         @Override public Type<? extends CustomPacketPayload> type(){return TYPE;}
     }
     public static void register(RegisterPayloadHandlersEvent event) {
-        var registrar=event.registrar("5");
+        MapNetwork.register(event);
+        var registrar=event.registrar("7");
         registrar.playToServer(Action.TYPE,Action.CODEC,(packet,context)->context.enqueueWork(()->{
             if(context.player() instanceof ServerPlayer player&&player.containerMenu instanceof NavigationMenu menu&&menu.containerId==packet.container)menu.action(player,packet.operation,packet.text,packet.value,packet.row);
             if(context.player() instanceof ServerPlayer player && player.containerMenu instanceof com.vicoleagues.sablehorizon.control.PilotMenu menu

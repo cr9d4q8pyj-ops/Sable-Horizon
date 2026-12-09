@@ -155,4 +155,27 @@ public final class RecallGameTests {
             NavigationService.unbind(level,rig.sub.getUniqueId());helper.succeed();
         });
     }
+    @GameTest(template="empty",timeoutTicks=420,batch="manual_altitude")
+    public static void manualForwardHoldsAltitudeWithUpdraft(GameTestHelper helper){
+        var rig=rig(helper);var level=helper.getLevel();var session=UUID.randomUUID();var start=new Vector3d();
+        helper.runAtTickTime(20,()->{
+            NavigationService.pause(level,rig.sub.getUniqueId(),true);
+            var handle=RigidBodyHandle.of(rig.sub);handle.teleport(new Vector3d(2000,180,3000),new Quaterniond());
+            handle.addLinearAndAngularVelocity(handle.getLinearVelocity(new Vector3d()).negate(),handle.getAngularVelocity(new Vector3d()).negate());
+            SubLevelContainer.getContainer(level).physicsSystem().updatePose(rig.sub);rig.sub.updateLastPose();
+            start.set(NavigationService.cockpitPosition(rig.sub,rig.cab));rig.cab.configureNavigation(6,5);
+        });
+        for(int tick=21;tick<=360;tick++)helper.runAtTickTime(tick,()->{
+            rig.cab.pilot(session,1,Direction.NORTH);
+            RigidBodyHandle.of(rig.sub).addLinearAndAngularVelocity(new Vector3d(0,.05,0),new Vector3d());
+        });
+        helper.runAtTickTime(361,()->{
+            var actual=NavigationService.cockpitPosition(rig.sub,rig.cab);
+            helper.assertTrue(java.lang.Math.abs(actual.y-start.y)<.6,"Manual forward gained altitude under updraft: "+(actual.y-start.y));
+            helper.assertTrue(java.lang.Math.hypot(actual.x-start.x,actual.z-start.z)>20,"Altitude holding stopped forward movement");
+            SableHorizon.LOG.info("MANUAL_ALTITUDE_TEST 17s forward with sustained upward impulses: startY={} finalY={}",start.y,actual.y);
+            NavigationService.unbind(level,rig.sub.getUniqueId());helper.succeed();
+        });
+    }
+
 }

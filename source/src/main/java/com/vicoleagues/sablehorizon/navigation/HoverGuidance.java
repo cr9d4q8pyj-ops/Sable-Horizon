@@ -20,6 +20,9 @@ public final class HoverGuidance {
     private final Vector3d previousAcceleration = new Vector3d();
     private boolean velocityInitialized;
     private double allocationAuthority = 1;
+    private double verticalTrim;
+    public double targetHeight(){return target.y;}
+    public double verticalTrim(){return verticalTrim;}
 
     /** Previous native solver result, expressed in one consistent coordinate frame. */
     public void allocation(Vector3dc requestedTorque, Vector3dc allocatedTorque, Matrix3dc localInertia, double step) {
@@ -41,7 +44,7 @@ public final class HoverGuidance {
     }
     private final Quaterniond attitude=new Quaterniond();
     private double maxSpeed=FlightLimits.DEFAULT_SPEED,maxAcceleration=FlightLimits.DEFAULT_ACCELERATION;
-    public void limits(double speed,double acceleration){FlightLimits.check(speed,acceleration);maxSpeed=speed;maxAcceleration=acceleration;}
+    public void limits(double speed,double acceleration){FlightLimits.check(speed,acceleration);maxSpeed=speed;maxAcceleration=acceleration;verticalTrim=Math.clamp(verticalTrim,-maxAcceleration,maxAcceleration);}
     public void pid(NavigationPidSettings settings){
         java.util.Objects.requireNonNull(settings);
         if(!pid.equals(settings)){pid=settings;resetPosition();stabilization.reset();}
@@ -61,14 +64,18 @@ public final class HoverGuidance {
     }
     public Demand compute(Vector3dc position,Vector3dc velocity,Quaterniondc rotation,Vector3dc omega,
             double mass,Matrix3dc localInertia,Vector3dc gravity,double step,Vector3dc cockpitOffset) {
-        return compute(position, velocity, rotation, omega, mass, localInertia, gravity, step, cockpitOffset, null);
+        return compute(position, velocity, rotation, omega, mass, localInertia, gravity, step, cockpitOffset, null,false);
     }
     public Demand computeVelocity(Vector3dc position, Vector3dc velocity, Quaterniondc rotation, Vector3dc omega,
             double mass, Matrix3dc inertia, Vector3dc gravity, double step, Vector3dc offset, Vector3dc desiredVelocity) {
-        return compute(position, velocity, rotation, omega, mass, inertia, gravity, step, offset, desiredVelocity);
+        return compute(position, velocity, rotation, omega, mass, inertia, gravity, step, offset, desiredVelocity,false);
+    }
+    public Demand computeVelocityHoldingAltitude(Vector3dc position,Vector3dc velocity,Quaterniondc rotation,Vector3dc omega,
+            double mass,Matrix3dc inertia,Vector3dc gravity,double step,Vector3dc offset,Vector3dc desiredVelocity){
+        return compute(position,velocity,rotation,omega,mass,inertia,gravity,step,offset,desiredVelocity,true);
     }
     private Demand compute(Vector3dc position, Vector3dc velocity, Quaterniondc rotation, Vector3dc omega,
-            double mass, Matrix3dc localInertia, Vector3dc gravity, double step, Vector3dc cockpitOffset, Vector3dc manualVelocity) {
+            double mass, Matrix3dc localInertia, Vector3dc gravity, double step, Vector3dc cockpitOffset, Vector3dc manualVelocity,boolean holdAltitude) {
         if(!Double.isFinite(step)||step<=0||!position.isFinite()||!velocity.isFinite())throw new IllegalStateException("无效飞行测量");
         if(!Double.isFinite(mass)||mass<=0)throw new IllegalStateException("无效载具质量");
         var attitudeControl=stabilization.compute(rotation,attitude,omega,velocity,pid,step);
@@ -97,8 +104,14 @@ public final class HoverGuidance {
         if(horizontalSpeed>horizontalBudget){double scale=horizontalBudget/horizontalSpeed;desiredVelocity.x*=scale;desiredVelocity.z*=scale;}
         if (manualVelocity != null) {
             if (!manualVelocity.isFinite()) throw new IllegalArgumentException("Invalid manual velocity");
+            double altitudeVelocity=desiredVelocity.y;
             desiredVelocity.set(manualVelocity);
-            limit(desiredVelocity, maxSpeed);
+            if(holdAltitude){
+                desiredVelocity.y=altitudeVelocity;
+                double budget=Math.sqrt(Math.max(0,maxSpeed*maxSpeed-altitudeVelocity*altitudeVelocity));
+                double horizontal=Math.hypot(desiredVelocity.x,desiredVelocity.z);
+                if(horizontal>budget&&horizontal>0){desiredVelocity.x*=budget/horizontal;desiredVelocity.z*=budget/horizontal;}
+            }else limit(desiredVelocity, maxSpeed);
         }
         double dt = Math.min(step, 0.05);
         if (velocityInitialized) {
@@ -111,21 +124,32 @@ public final class HoverGuidance {
         }
         previousVelocity.set(velocity);
         // D differentiates measured velocity, never a changed waypoint/setpoint.
+        double verticalVelocityError=desiredVelocity.y-velocity.y();
         Vector3d acceleration = desiredVelocity.sub(velocity).mul(pid.speed().p())
                 .fma(-pid.speed().d(), measuredAcceleration);
-        // Scale maneuvering acceleration, not the target velocity. A small
-        // heading/tilt error must not command an unrelated emergency stop.
+        // Learn the steady vertical bias (balloon lift, actuator bias, etc.) instead
+        // of balancing it with a persistent climbing speed. Do not wind up when a
+        // requested climb/descent already saturates the acceleration budget.
+        double candidate=Math.clamp(verticalTrim+pid.speed().p()*.35*verticalVelocityError*dt,-maxAcceleration,maxAcceleration);
+        double combined=acceleration.y+candidate;
+        if(pid.speed().p()==0)verticalTrim=0;
+        else if(Math.abs(combined)<=maxAcceleration||combined*verticalVelocityError<=0)verticalTrim=candidate;
+        double verticalAcceleration=Math.clamp(acceleration.y+verticalTrim,-maxAcceleration,maxAcceleration);
+        acceleration.y=0;
+        // Altitude correction has its own budget. Heading/translation throttling
+        // must not turn off vertical stabilization while moving horizontally.
+        Vector3d horizontalVelocity=new Vector3d(velocity.x(),0,velocity.z());
         Vector3d braking = new Vector3d();
-        if (velocity.lengthSquared() > 1e-8) {
-            double opposition = Math.min(0, acceleration.dot(velocity) / velocity.lengthSquared());
-            braking.set(velocity).mul(opposition);
+        if (horizontalVelocity.lengthSquared() > 1e-8) {
+            double opposition = Math.min(0, acceleration.dot(horizontalVelocity) / horizontalVelocity.lengthSquared());
+            braking.set(horizontalVelocity).mul(opposition);
         }
         acceleration.sub(braking).mul(maneuverAuthority);
         limit(acceleration, maxAcceleration * maneuverAuthority);
-        braking.mul(brakingAuthority);
-        limit(braking, maxAcceleration * brakingAuthority);
+        braking.mul(brakingAuthority);limit(braking, maxAcceleration * brakingAuthority);
         acceleration.add(braking);
-        limit(acceleration, maxAcceleration);
+        limit(acceleration,Math.sqrt(Math.max(0,maxAcceleration*maxAcceleration-verticalAcceleration*verticalAcceleration)));
+        acceleration.y=verticalAcceleration;
         Vector3d change = new Vector3d(acceleration).sub(previousAcceleration);
         limit(change, 2 * maxAcceleration * dt);
         acceleration.set(previousAcceleration).add(change);

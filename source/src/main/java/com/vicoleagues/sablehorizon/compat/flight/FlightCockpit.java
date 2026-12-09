@@ -166,26 +166,50 @@ public final class FlightCockpit extends FlightControlComputerBlockEntity implem
         stopCockpit();
         try {
             for (Engine engine : detected) {
-                if (engine.busy()) continue; // Never steal a native computer's engines.
-                claimed.add(engine);
-                engine.link(worldPosition);
-                if (!engine.ownedBy(worldPosition)) {
-                    engine.release(); claimed.remove(engine);
-                    continue; // An adapter without verifiable ownership cannot be managed safely.
-                }
-                addThruster(engine.entity.getBlockPos(), engine.nozzle(), engine.capacity(), engine.cone(), engine.offset());
+                claim(engine);
             }
-            if (claimed.isEmpty()) throw new IllegalStateException("没有可接管的推进器，可能已被其他控制器占用");
+            if (claimed.isEmpty()&&detected.stream().noneMatch(e->!com.vicoleagues.sablehorizon.cockpit.EngineControlState.enabled(e.entity))) throw new IllegalStateException("没有可接管的推进器，可能已被其他控制器占用");
             addController(worldPosition);
             requestedForce = force.clone(); requestedTorque = torque.clone();
             deadline = level.getGameTime() + 100;
             mode = 0; workDryRun = false; considerGravity = false;
             setWorking(true);
-            state = "CONTROLLED";
+            state = claimed.isEmpty()?"NO_ENABLED_ENGINES":"CONTROLLED";
             syncTelemetry();
         } catch (RuntimeException failure) { stopCockpit(); throw failure; }
     }
 
+    private void claim(Engine engine){
+        if(!com.vicoleagues.sablehorizon.cockpit.EngineControlState.enabled(engine.entity)||engine.busy()&&!engine.ownedBy(worldPosition))return;
+        if(claimed.stream().anyMatch(e->e.entity==engine.entity))return;
+        engine.link(worldPosition);
+        if(!engine.ownedBy(worldPosition))return;
+        try{addThruster(engine.entity.getBlockPos(),engine.nozzle(),engine.capacity(),engine.cone(),engine.offset());claimed.add(engine);}
+        catch(RuntimeException failure){if(engine.ownedBy(worldPosition))engine.release();throw failure;}
+    }
+    private void releaseExcludedEngines(){
+        for(var iterator=claimed.iterator();iterator.hasNext();){
+            var engine=iterator.next();
+            if(com.vicoleagues.sablehorizon.cockpit.EngineControlState.enabled(engine.entity))continue;
+            removeThrusterAt(engine.entity.getBlockPos());
+            if(!engine.entity.isRemoved()&&engine.ownedBy(worldPosition))engine.release();
+            iterator.remove();
+        }
+    }
+    public void setEngineControlEnabled(BlockEntity entity,boolean enabled){
+        if(!(level instanceof ServerLevel server)||!server.getServer().isSameThread())throw new IllegalStateException("只能在服务器线程控制");
+        var sub=parent();
+        if(sub==null||com.vicoleagues.sablehorizon.navigation.NavigationAccess.subAt(server,entity.getBlockPos())!=sub
+                ||!(entity instanceof SmartVectorThrusterBlockEntity||entity instanceof IFCCThruster))throw new IllegalArgumentException("sablehorizon.engine.invalid");
+        var engine=new Engine(entity);
+        if(enabled&&engine.busy()&&!engine.ownedBy(worldPosition))throw new IllegalStateException("sablehorizon.engine.occupied");
+        scan();
+        com.vicoleagues.sablehorizon.cockpit.EngineControlState.enabled(entity,enabled);
+        if(!enabled)releaseExcludedEngines();
+        else if(working)claim(engine);
+        if(working)state=claimed.isEmpty()?"NO_ENABLED_ENGINES":holding?"HOLDING":"CONTROLLED";
+        entity.setChanged();setChanged();syncTelemetry();
+    }
     private static void validate(double[] vector) {
         if (vector == null || vector.length != 3) throw new IllegalArgumentException("需要三维向量");
         for (double value : vector) if (!Double.isFinite(value) || Math.abs(value) > 1e8) throw new IllegalArgumentException("控制量必须有限且不超过 1e8");
@@ -195,6 +219,8 @@ public final class FlightCockpit extends FlightControlComputerBlockEntity implem
         cockpitTick();
         if(navigation!=null&&pilotSession==null&&!holding&&!com.vicoleagues.sablehorizon.navigation.NavigationData.get(sub.getLevel()).eligible(sub.getLevel(),sub.getUniqueId())) { stopCockpit();return; }
         if (!working) return; // Detection alone must not write engine commands.
+        releaseExcludedEngines();
+        if(claimed.isEmpty())return; // An intentionally fully manual craft gets no cockpit force contribution.
         if (level.getGameTime() >= deadline || claimed.stream().anyMatch(e -> e.entity.isRemoved() || !e.ownedBy(worldPosition))) {
             stopCockpit(); return;
         }
@@ -210,7 +236,7 @@ public final class FlightCockpit extends FlightControlComputerBlockEntity implem
         System.arraycopy(requestedForce, 0, force, 0, 3);
         System.arraycopy(requestedTorque, 0, torque, 0, 3);
     }
-    @Override public boolean isContributing() { return working && level != null && level.getGameTime() < deadline; }
+    @Override public boolean isContributing() { return working && !claimed.isEmpty() && level != null && level.getGameTime() < deadline; }
     @Override public void setLinkedComputer(BlockPos self, BlockPos computer) {}
     @Override public void clearLinkedComputer() {}
     @Override public boolean isLinkedTo(BlockPos computer) { return worldPosition.equals(computer); }
@@ -267,7 +293,7 @@ public final class FlightCockpit extends FlightControlComputerBlockEntity implem
         holding = false;
         holdTarget = null;
         holdOrientation = null;
-        state = "CONTROLLED";
+        state = claimed.isEmpty()?"NO_ENABLED_ENGINES":"CONTROLLED";
         if (navigation == null) navigation = new HoverController();
         navigation.limits(navigationSpeed, navigationAcceleration);
         navigation.pid(tuning.effective(navigationPid));
@@ -299,7 +325,7 @@ public final class FlightCockpit extends FlightControlComputerBlockEntity implem
         pilotSession = null;
         holding = true;
         deadline = Long.MAX_VALUE;
-        state = "HOLDING";
+        state = claimed.isEmpty()?"NO_ENABLED_ENGINES":"HOLDING";
         setChanged();
         syncTelemetry();
     }

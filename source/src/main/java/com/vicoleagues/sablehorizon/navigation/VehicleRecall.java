@@ -36,6 +36,8 @@ public final class VehicleRecall {
         if(station==null||!station.dimension().equals(dimension))throw new IllegalStateException("请选择载具所在维度的站点");
         var level=player.server.getLevel(ResourceKey.create(Registries.DIMENSION,ResourceLocation.parse(dimension)));
         if(level==null)throw new IllegalStateException("载具所在维度不可用");
+        BerthManager.refresh(level,data);
+        if(data.bindings.values().stream().anyMatch(other->stationId.equals(other.berth)&&!other.vehicle.equals(vehicle)))throw new IllegalStateException("目标泊位已被占用或预约，请选择其他站点");
         int charge=player.getAbilities().instabuild?0:cost(data,vehicle);
         if(player.getInventory().countItem(Items.ENDER_PEARL)<charge)throw new IllegalStateException("末影珍珠不足，需要 "+charge+" 个");
         // Recall deliberately loads its destination and native saved body, including faulted flights.
@@ -91,7 +93,7 @@ public final class VehicleRecall {
             container.physicsSystem().updatePose(move.body);move.body.updateLastPose();move.body.updateBoundingBox();move.body.forceUpdateGlobalBounds();
         }
         if(binding!=null){
-            binding.paused=true;binding.recovery.clear();binding.flight.restart();binding.waited=0;binding.stalled=0;binding.bestError=Double.POSITIVE_INFINITY;
+            binding.paused=true;binding.berth=null;binding.queueSince=Long.MAX_VALUE;binding.recovery.clear();binding.flight.restart();binding.waited=0;binding.stalled=0;binding.bestError=Double.POSITIVE_INFINITY;
             binding.headingStop=-1;binding.headingPhase=null;binding.destination=null;binding.outputStopped=true;
             binding.orientation.set(rotation);binding.actualOrientation.set(rotation);binding.arrivalMotion.reset();
             var point=cab==null?station.target():NavigationService.cockpitPosition(sub,cab);

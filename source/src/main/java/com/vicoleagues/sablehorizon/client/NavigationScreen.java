@@ -26,8 +26,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 /** Client-only widgets. All displayed records and edits come from the active server menu. */
 public final class NavigationScreen extends AbstractContainerScreen<NavigationMenu> {
-    private EditBox name,wait,cruise,speed,acceleration,dockHeight,dockYaw;
-    private boolean flightSettings,pidSettings;
+    private EditBox name,wait,cruise,speed,acceleration,dockHeight,dockYaw,holdX,holdY,holdZ,segmentHeight,segmentSpeed;
+    private boolean flightSettings,pidSettings,stopSettings,stopWaypoint,stopSignal;
     private boolean recallSelection;
     private final java.util.List<Button> recallButtons=new java.util.ArrayList<>();
     private String pidSource="";
@@ -59,10 +59,13 @@ public final class NavigationScreen extends AbstractContainerScreen<NavigationMe
                 int yaw=yaws[i];
                 addButton("sablehorizon.direction."+directions[i],16+i*54,136,48,()->dockYaw.setValue(Integer.toString(yaw)));
             }
-            addButton("sablehorizon.ui.save_station_settings",16,166,136,()->{
+            holdX=integerInput(16,176,70,"sablehorizon.ui.hold_x",Integer.toString(menu.display.getInt("HoldX")));
+            holdY=integerInput(116,176,70,"sablehorizon.ui.hold_y",Integer.toString(menu.display.getInt("HoldY")));
+            holdZ=integerInput(216,176,70,"sablehorizon.ui.hold_z",Integer.toString(menu.display.getInt("HoldZ")));
+            addButton("sablehorizon.ui.save_station_settings",16,202,136,()->{
                 try{
-                    new StationSettings(Integer.parseInt(dockHeight.getValue()),Double.parseDouble(dockYaw.getValue()));
-                    send(NavigationMenu.STATION_SETTINGS,dockYaw.getValue(),Integer.parseInt(dockHeight.getValue()),0);
+                    new StationSettings(Integer.parseInt(dockHeight.getValue()),Double.parseDouble(dockYaw.getValue()),Integer.parseInt(holdX.getValue()),Integer.parseInt(holdY.getValue()),Integer.parseInt(holdZ.getValue()));
+                    send(NavigationMenu.STATION_SETTINGS,dockYaw.getValue()+","+holdX.getValue()+","+holdY.getValue()+","+holdZ.getValue(),Integer.parseInt(dockHeight.getValue()),0);
                 }catch(IllegalArgumentException invalid){menu.display.putString("Notice","");menu.display.putString("Error",Component.translatable("sablehorizon.ui.invalid_station_settings").getString());}
             });return;
         }
@@ -88,8 +91,9 @@ public final class NavigationScreen extends AbstractContainerScreen<NavigationMe
             if(recallSelection)addButton("sablehorizon.ui.recall_back",12,imageHeight-34,100,()->send(NavigationMenu.BACK_RECALL,"",0,0));
             pageButtons(imageWidth-128,imageHeight-34);return;
         }
-        boolean settings=flightSettings||pidSettings;
-        addButton(settings?"sablehorizon.ui.back_route":"sablehorizon.ui.flight_settings",imageWidth-130,4,100,()->{flightSettings=!settings;pidSettings=false;clearWidgets();init();});
+        boolean settings=flightSettings||pidSettings||stopSettings;
+        addButton(settings?"sablehorizon.ui.back_route":"sablehorizon.ui.flight_settings",imageWidth-130,4,100,()->{flightSettings=!settings;pidSettings=false;stopSettings=false;clearWidgets();init();});
+        if(stopSettings){initStopSettings();return;}
         if(pidSettings){initPidSettings();return;}
         if(flightSettings){
             cruise=new EditBox(font,leftPos+150,topPos+52,90,18,Component.translatable("sablehorizon.ui.cruise_y"));
@@ -128,9 +132,43 @@ public final class NavigationScreen extends AbstractContainerScreen<NavigationMe
         addButton("sablehorizon.ui.set_wait",192,controls,104,()->{
             try { send(NavigationMenu.WAIT,"",Integer.parseInt(wait.getValue()),selectedStop); } catch(NumberFormatException ignored) {}
         });
+        addButton("sablehorizon.ui.stop_settings",12,controls+23,164,()->{
+            if(!route().isEmpty()){stopSettings=true;clearWidgets();init();}
+        });
         addRenderableWidget(Button.builder(Component.literal("<"),button->{routeOffset=Math.max(0,routeOffset-6);selectedStop=routeOffset;}).bounds(leftPos+12,topPos+imageHeight-34,22,18).build());
         addRenderableWidget(Button.builder(Component.literal(">"),button->{if(routeOffset+6<route().size()){routeOffset+=6;selectedStop=routeOffset;}}).bounds(leftPos+38,topPos+imageHeight-34,22,18).build());
         pageButtons(imageWidth-128,imageHeight-34);
+    }
+    private EditBox integerInput(int x,int y,int width,String key,String value){
+        var input=new EditBox(font,leftPos+x,topPos+y,width,18,Component.translatable(key));
+        input.setMaxLength(6);input.setFilter(text->text.matches("-?[0-9]{0,5}"));input.setValue(value);addRenderableWidget(input);return input;
+    }
+    private void initStopSettings(){
+        selectedStop=Math.clamp(selectedStop,0,Math.max(0,route().size()-1));var row=route().getCompound(selectedStop);
+        stopWaypoint=row.getBoolean("Waypoint");stopSignal=row.getBoolean("WaitForSignal");
+        addRenderableWidget(Button.builder(Component.translatable(stopWaypoint?"sablehorizon.ui.waypoint":"sablehorizon.ui.dock_stop"),button->{
+            stopWaypoint=!stopWaypoint;button.setMessage(Component.translatable(stopWaypoint?"sablehorizon.ui.waypoint":"sablehorizon.ui.dock_stop"));
+        }).bounds(leftPos+16,topPos+52,150,20).build());
+        addRenderableWidget(Button.builder(Component.translatable(stopSignal?"sablehorizon.ui.signal_on":"sablehorizon.ui.signal_off"),button->{
+            stopSignal=!stopSignal;button.setMessage(Component.translatable(stopSignal?"sablehorizon.ui.signal_on":"sablehorizon.ui.signal_off"));
+        }).bounds(leftPos+174,topPos+52,Math.min(220,imageWidth-190),20).build());
+        wait=integerInput(164,84,90,"sablehorizon.ui.wait",Integer.toString(row.getInt("Wait")));
+        segmentHeight=integerInput(164,116,90,"sablehorizon.ui.segment_height",row.contains("Height")?Integer.toString(row.getInt("Height")):"");
+        segmentSpeed=decimalInput(148,"sablehorizon.ui.segment_speed",1);segmentSpeed.setValue(row.contains("Speed")?Double.toString(row.getDouble("Speed")):"");
+        addButton("sablehorizon.ui.save",16,184,128,()->{
+            try{
+                int seconds=Integer.parseInt(wait.getValue());
+                send(NavigationMenu.STOP_SETTINGS,stopWaypoint+","+stopSignal+","+segmentHeight.getValue()+","+segmentSpeed.getValue(),seconds,selectedStop);
+            }catch(NumberFormatException invalid){menu.display.putString("Error",Component.translatable("sablehorizon.ui.invalid_number").getString());}
+        });
+    }
+    private void drawStopSettings(GuiGraphics graphics){
+        text(graphics,(selectedStop+1)+". "+route().getCompound(selectedStop).getString("Name"),16,34,imageWidth-32,0xffddbf79);
+        text(graphics,Component.translatable("sablehorizon.ui.wait").getString(),16,89,140,0xffe2d5b7);
+        text(graphics,Component.translatable("sablehorizon.ui.segment_height").getString(),16,121,140,0xffe2d5b7);
+        text(graphics,Component.translatable("sablehorizon.ui.segment_speed").getString(),16,153,130,0xffe2d5b7);
+        text(graphics,Component.translatable("sablehorizon.ui.stop_hint").getString(),16,216,imageWidth-32,0xff86d6bb);
+        text(graphics,Component.translatable("sablehorizon.ui.rebind_hint").getString(),16,230,imageWidth-32,0xffaaaaaa);
     }
     private int pidInputStart(){return Math.min(164,imageWidth/3);}
     private int pidCellWidth(){return (imageWidth-pidInputStart()-20)/NavigationPidSettings.TERM_COUNT;}
@@ -203,12 +241,13 @@ public final class NavigationScreen extends AbstractContainerScreen<NavigationMe
             text(graphics,Component.translatable("sablehorizon.ui.station_name").getString(),16,34,imageWidth-32,0xffe2d5b7);
             text(graphics,Component.translatable("sablehorizon.ui.dock_height").getString(),16,83,108,0xffe2d5b7);
             text(graphics,Component.translatable("sablehorizon.ui.dock_yaw").getString(),16,111,108,0xffe2d5b7);
-            text(graphics,Component.translatable("sablehorizon.ui.dock_height_hint").getString(),16,194,imageWidth-32,0xff86d6bb);
-            text(graphics,Component.translatable("sablehorizon.ui.dock_yaw_hint").getString(),16,206,imageWidth-32,0xffaaaaaa);
-        } else if(menu.kind==NavigationMenu.COCKPIT){if(pidSettings)drawPidSettings(graphics);else drawCockpit(graphics);} else if(menu.kind==NavigationMenu.RADAR) drawRadar(graphics); else if(pidSettings)drawPidSettings(graphics);else if(flightSettings)drawFlightSettings(graphics);else drawSchedule(graphics);
+            text(graphics,Component.translatable("sablehorizon.ui.dock_height_hint").getString(),16,232,imageWidth-32,0xff86d6bb);
+            text(graphics,Component.translatable("sablehorizon.ui.dock_yaw_hint").getString(),16,244,imageWidth-32,0xffaaaaaa);
+            String[] holdKeys={"hold_x","hold_y","hold_z"};for(int i=0;i<3;i++)text(graphics,Component.translatable("sablehorizon.ui."+holdKeys[i]).getString(),16+i*100,162,96,0xffddbf79);
+        } else if(menu.kind==NavigationMenu.COCKPIT){if(pidSettings)drawPidSettings(graphics);else drawCockpit(graphics);} else if(menu.kind==NavigationMenu.RADAR) drawRadar(graphics); else if(stopSettings)drawStopSettings(graphics);else if(pidSettings)drawPidSettings(graphics);else if(flightSettings)drawFlightSettings(graphics);else drawSchedule(graphics);
         if(!menu.display.getString("Error").isEmpty())text(graphics,menu.display.getString("Error"),12,imageHeight-13,imageWidth-24,0xffff8c7c);
         else text(graphics,Component.translatable(menu.display.getString("Notice")).getString(),12,imageHeight-13,imageWidth-24,0xff86d6bb);
-        if(menu.kind!=NavigationMenu.STATION&&menu.kind!=NavigationMenu.COCKPIT&&!(menu.kind==NavigationMenu.SCHEDULE&&(flightSettings||pidSettings))) {
+        if(menu.kind!=NavigationMenu.STATION&&menu.kind!=NavigationMenu.COCKPIT&&!(menu.kind==NavigationMenu.SCHEDULE&&(flightSettings||pidSettings||stopSettings))) {
             String pages=(menu.display.getInt("Page")+1)+" / "+Math.max(1,(menu.display.getInt("Total")+5)/6);
             text(graphics,pages,imageWidth-99,imageHeight-29,62,0xffeeeeee);
         }
@@ -289,7 +328,7 @@ public final class NavigationScreen extends AbstractContainerScreen<NavigationMe
             int index=routeOffset+i,y=ROUTE_TOP+i*rowHeight;
             if(index<route.size()) {
                 var row=route.getCompound(index);graphics.fill(leftPos+10,topPos+y,leftPos+half-6,topPos+y+rowHeight-1,index==selectedStop?0xff48685c:0xff303d43);
-                text(graphics,(index+1)+". "+row.getString("Name")+" ("+row.getInt("Wait")+"s)",13,y+4,half-25,0xffeeeeee);
+                text(graphics,(index+1)+". "+row.getString("Name")+(row.getBoolean("Waypoint")?" [→]":" ("+row.getInt("Wait")+"s"+(row.getBoolean("WaitForSignal")?" + RS":"")+")"),13,y+4,half-25,0xffeeeeee);
             }
             if(i<stations.size()) {
                 var row=stations.getCompound(i);text(graphics,row.getString("Name"),half+8,y+4,half-44,0xffeeeeee);
@@ -300,7 +339,7 @@ public final class NavigationScreen extends AbstractContainerScreen<NavigationMe
     private void text(GuiGraphics graphics,String value,int x,int y,int maxWidth,int color) { graphics.drawString(font,font.plainSubstrByWidth(value,Math.max(1,maxWidth)),leftPos+x,topPos+y,color,false); }
     @Override protected void renderLabels(GuiGraphics graphics,int mouseX,int mouseY) { graphics.drawString(font,pidSettings?Component.translatable("sablehorizon.ui.pid_title"):title,12,10,0xffffffff,false); }
     @Override public boolean mouseClicked(double x,double y,int button) {
-        if(menu.kind==NavigationMenu.SCHEDULE&&!flightSettings&&!pidSettings&&x>=leftPos+10&&x<leftPos+imageWidth/2-6&&y>=topPos+ROUTE_TOP&&y<topPos+ROUTE_TOP+6*rowHeight) {
+        if(menu.kind==NavigationMenu.SCHEDULE&&!flightSettings&&!pidSettings&&!stopSettings&&x>=leftPos+10&&x<leftPos+imageWidth/2-6&&y>=topPos+ROUTE_TOP&&y<topPos+ROUTE_TOP+6*rowHeight) {
             int row=routeOffset+(int)((y-topPos-ROUTE_TOP)/rowHeight);if(row<route().size()) { selectedStop=row;wait.setValue(Integer.toString(route().getCompound(row).getInt("Wait")));return true; }
         }
         return super.mouseClicked(x,y,button);
@@ -311,13 +350,14 @@ public final class NavigationScreen extends AbstractContainerScreen<NavigationMe
             int row=(y-topPos-55)/Math.max(20,(imageHeight-96)/6);
             if(row>=0&&row<rows().size()) { var data=rows().getCompound(row);graphics.renderComponentTooltip(font,List.of(Component.literal(data.getString("Vehicle")),Component.literal(data.getString("Dimension")),Component.translatable("sablehorizon.schedule.cruise_y",data.getInt("CruiseY")),Component.translatable("sablehorizon.schedule.motion",data.getDouble("MaxSpeed"),data.getDouble("MaxAcceleration")),Component.translatable("sablehorizon.station.dock_height",data.getInt("DockHeight")),Component.translatable("sablehorizon.station.dock_heading",data.getDouble("DockYaw")),Component.translatable("sablehorizon.ui.recall_cost",data.getInt("RecallCost")),Component.literal(data.getString("Fault"))),x,y); }
         }
-        if(menu.kind==NavigationMenu.SCHEDULE&&!flightSettings&&!pidSettings&&x>=leftPos+imageWidth/2&&x<leftPos+imageWidth&&y>=topPos+ROUTE_TOP&&y<topPos+ROUTE_TOP+6*rowHeight) {
+        if(menu.kind==NavigationMenu.SCHEDULE&&!flightSettings&&!pidSettings&&!stopSettings&&x>=leftPos+imageWidth/2&&x<leftPos+imageWidth&&y>=topPos+ROUTE_TOP&&y<topPos+ROUTE_TOP+6*rowHeight) {
             int row=(y-topPos-ROUTE_TOP)/rowHeight;
             if(row<rows().size()) { var data=rows().getCompound(row);graphics.renderComponentTooltip(font,List.of(Component.literal(data.getString("Name")),Component.literal(data.getString("Position")),Component.translatable("sablehorizon.station.dock_height",data.getInt("DockHeight")),Component.translatable("sablehorizon.station.dock_heading",data.getDouble("DockYaw")),Component.literal(data.getString("Station"))),x,y); }
         }
     }
     @EventBusSubscriber(modid=SableHorizon.ID,bus=EventBusSubscriber.Bus.MOD,value=Dist.CLIENT)
     public static final class Registration {
+        @SubscribeEvent public static void setup(net.neoforged.fml.event.lifecycle.FMLClientSetupEvent event){event.enqueueWork(AirshipMapOverlay::validateXaero);}
         @SubscribeEvent public static void models(net.neoforged.neoforge.client.event.ModelEvent.RegisterAdditional event){HorizonVisualModels.register(event);}
         @SubscribeEvent public static void register(RegisterMenuScreensEvent event) { event.register(NavigationMenus.MENU.get(),NavigationScreen::new); event.register(NavigationMenus.PILOT.get(),PilotScreen::new); }
         @SubscribeEvent public static void renderers(net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers event) {

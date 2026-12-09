@@ -30,6 +30,8 @@ public final class SableHorizon {
                 RailIntegration.hooks = rails;
             }
         }));
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGH,com.vicoleagues.sablehorizon.cockpit.EngineControlHooks::rightClick);
+        NeoForge.EVENT_BUS.addListener(com.vicoleagues.sablehorizon.cockpit.EngineControlHooks::tooltip);
         NeoForge.EVENT_BUS.addListener(HorizonCommands::register);
         NeoForge.EVENT_BUS.addListener(com.vicoleagues.sablehorizon.cockpit.CockpitCommands::register);
         NeoForge.EVENT_BUS.addListener(com.vicoleagues.sablehorizon.navigation.NavigationCommands::register);

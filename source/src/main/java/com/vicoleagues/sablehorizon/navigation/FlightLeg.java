@@ -31,15 +31,20 @@ public final class FlightLeg {
     }
     public Step tick(Vector3dc point,Vector3dc velocity,Vector3dc omega,int cruiseY,Vector3dc dock,int waitTicks,
             boolean headingRequired,double angularError) {
+        return tick(point,velocity,omega,cruiseY,dock,waitTicks,headingRequired,angularError,false,true);
+    }
+    public Step tick(Vector3dc point,Vector3dc velocity,Vector3dc omega,int cruiseY,Vector3dc dock,int waitTicks,
+            boolean headingRequired,double angularError,boolean waypoint,boolean departureAllowed) {
         if(!point.isFinite()||!velocity.isFinite()||!omega.isFinite()||!dock.isFinite())throw new IllegalArgumentException("INVALID_FLIGHT_STATE");
         if(!Double.isFinite(angularError)||angularError<0)throw new IllegalArgumentException("INVALID_FLIGHT_ATTITUDE");
-        if(cruiseY<dock.y())throw new IllegalArgumentException("巡航高度必须不低于所有站点的停靠高度");
+        if(!waypoint&&cruiseY<dock.y())throw new IllegalArgumentException("巡航高度必须不低于所有站点的停靠高度");
         Phase previous=phase;boolean arrived=false,departed=false;
         boolean settled=settled(point,velocity,omega,cruiseY,dock,angularError);
         stable=settled?Math.min(20,stable+1):0;
         switch(phase) {
             case CLIMBING,ALIGNING_DEPARTURE,CRUISING,ALIGNING_ARRIVAL -> {
                 if(stable>=5) {
+                    if(phase==Phase.CRUISING&&waypoint)return new Step(target(point,cruiseY,dock),"WAYPOINT",false,true,true);
                     phase=switch(phase){
                         case CLIMBING -> headingRequired?Phase.ALIGNING_DEPARTURE:Phase.CRUISING;
                         case ALIGNING_DEPARTURE -> Phase.CRUISING;
@@ -51,13 +56,13 @@ public final class FlightLeg {
                 }
             }
             case DESCENDING -> {
-                if(stable>=20) { phase=Phase.HOLDING;arrived=true;waited=0;departed=waitTicks==0; }
+                if(stable>=20) { phase=Phase.HOLDING;arrived=true;waited=0;departed=waitTicks==0&&departureAllowed; }
             }
             case HOLDING -> {
                 // Arrival is an edge, never repeated when a docked vehicle drifts and settles again.
                 // Drift pauses the dwell clock; it must not erase time already spent at the station.
                 if(stable>=20)waited=Math.min(NavigationRoute.MAX_WAIT_TICKS,waited+1);
-                departed=stable>=20&&waited>=waitTicks;
+                departed=stable>=20&&waited>=waitTicks&&departureAllowed;
             }
         }
         String status=switch(phase) {
@@ -66,7 +71,7 @@ public final class FlightLeg {
             case CRUISING -> "CRUISING";
             case ALIGNING_ARRIVAL -> "ALIGNING_ARRIVAL";
             case DESCENDING -> "DESCENDING";
-            case HOLDING -> stable>=20?"AT_STATION":"APPROACHING";
+            case HOLDING -> stable>=20?(waited>=waitTicks&&!departureAllowed?"WAITING_SIGNAL":"AT_STATION"):"APPROACHING";
         };
         return new Step(target(point,cruiseY,dock),status,arrived,departed,previous!=phase);
     }

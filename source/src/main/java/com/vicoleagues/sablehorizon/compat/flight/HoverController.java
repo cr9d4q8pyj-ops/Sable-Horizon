@@ -22,14 +22,16 @@ final class HoverController {
     private net.minecraft.core.Direction manualForward;
     private int manualKeys;
     private double speed = 6;
+    private double manualAltitude=Double.NaN;
+    private long lastDiagnosticTick=Long.MIN_VALUE;
     void manual(int keys, net.minecraft.core.Direction forward, Quaterniondc rotation) {
-        if (manualHeading == null) manualHeading = com.vicoleagues.sablehorizon.navigation.HeadingGuidance.upright(rotation);
+        if (manualHeading == null){manualHeading = com.vicoleagues.sablehorizon.navigation.HeadingGuidance.upright(rotation);manualAltitude=Double.NaN;}
         manualKeys = keys;
         manualForward = forward;
     }
     void hold(Vector3dc position, Quaterniondc rotation) {
         manualKeys = 0;
-        manualHeading = null;
+        manualHeading = null;manualAltitude=Double.NaN;
         guidance.target(position, com.vicoleagues.sablehorizon.navigation.HeadingGuidance.upright(rotation));
     }
     private double observationAge = Double.POSITIVE_INFINITY;
@@ -71,11 +73,25 @@ final class HoverController {
         } else {
             manualHeading.rotateY(com.vicoleagues.sablehorizon.control.PilotInput.turn(manualKeys)
                     * com.vicoleagues.sablehorizon.navigation.AttitudeGuidance.MAX_YAW_RATE * step);
-            guidance.target(position, manualHeading);
             var desired = com.vicoleagues.sablehorizon.control.PilotInput.velocity(manualKeys, manualForward,
                     com.vicoleagues.sablehorizon.navigation.HeadingGuidance.upright(body.logicalPose().orientation()), speed);
-            demand = guidance.computeVelocity(position, velocity, body.logicalPose().orientation(), omega,
-                    FlightPhysicsController.getMass(body), FlightPhysicsController.getInertiaTensor(body), gravity, step, offset, desired);
+            boolean altitudeHold=Math.abs(desired.y)<1e-8;
+            if(!Double.isFinite(manualAltitude)||!altitudeHold)manualAltitude=position.y;
+            guidance.target(new Vector3d(position.x,manualAltitude,position.z),manualHeading);
+            demand = altitudeHold?guidance.computeVelocityHoldingAltitude(position,velocity,body.logicalPose().orientation(),omega,
+                    FlightPhysicsController.getMass(body),FlightPhysicsController.getInertiaTensor(body),gravity,step,offset,desired)
+                :guidance.computeVelocity(position,velocity,body.logicalPose().orientation(),omega,
+                    FlightPhysicsController.getMass(body),FlightPhysicsController.getInertiaTensor(body),gravity,step,offset,desired);
+        }
+        long tick=body.getLevel().getGameTime();
+        if(tick!=lastDiagnosticTick&&(tick%100==0||Math.abs(position.y-guidance.targetHeight())>2&&tick%20==0)){
+            lastDiagnosticTick=tick;double allocatedY=Double.NaN;
+            if(previousAllocation!=null&&previousAllocation.actualForce()!=null&&previousAllocation.actualForce().length==3)
+                allocatedY=body.logicalPose().orientation().transform(new Vector3d(previousAllocation.actualForce())).y;
+            String mode=manualHeading==null?"POSITION_HOLD":(manualKeys & (16|32))!=0?"MANUAL_VERTICAL":"MANUAL_ALTITUDE_HOLD";
+            com.vicoleagues.sablehorizon.SableHorizon.LOG.info("HORIZON_FLIGHT vehicle={} dimension={} mode={} y={} targetY={} vy={} requestedFY={} allocatedFY={} mass={} trimAy={}",
+                    body.getUniqueId(),body.getLevel().dimension().location(),mode,position.y,guidance.targetHeight(),velocity.y,demand.force().y,allocatedY,
+                    FlightPhysicsController.getMass(body),guidance.verticalTrim());
         }
         // WrenchContributor uses body coordinates, while guidance is world-frame.
         var worldToBody=new org.joml.Quaterniond(body.logicalPose().orientation()).normalize().conjugate();

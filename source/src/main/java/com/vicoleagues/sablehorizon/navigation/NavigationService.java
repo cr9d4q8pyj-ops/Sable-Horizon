@@ -55,13 +55,17 @@ public final class NavigationService {
         var binding=new NavigationData.Binding(sub.getUniqueId(),owner,schedule,dimension,route);
         binding.vehicleName = vehicleName(sub);
         binding.orientation.set(HeadingGuidance.upright(sub.logicalPose().orientation()));
+        var initial=cab==null?new Vector3d(sub.logicalPose().position()):cockpitPosition(sub,cab);
+        binding.x=initial.x;binding.y=initial.y;binding.z=initial.z;
         var previous=data.bindings.put(binding.vehicle,binding);
+        // Rebinding a parked hull must not open its occupied berth to a second ship.
+        if(previous!=null)binding.berth=previous.berth;
         try { RetentionManager.anchor(sub); }
         catch(RuntimeException failure) { if(previous==null)data.bindings.remove(binding.vehicle);else data.bindings.put(previous.vehicle,previous); throw failure; }
         data.setDirty();
     }
     public static boolean isDocked(ServerLevel level, NavigationData.Binding binding, UUID stationId) {
-        if (!binding.route.stops().get(binding.next).station().equals(stationId)) return false;
+        if (binding.route.stops().get(binding.next).waypoint()||!binding.route.stops().get(binding.next).station().equals(stationId)) return false;
         var station = NavigationData.get(level).stations.get(stationId);
         var raw = SubLevelContainer.getContainer(level).getSubLevel(binding.vehicle);
         if (station == null || !(raw instanceof ServerSubLevel sub)) return false;
@@ -113,7 +117,7 @@ public final class NavigationService {
         var raw=SubLevelContainer.getContainer(level).getSubLevel(vehicle);
         if(raw instanceof ServerSubLevel sub&&cockpit(sub) instanceof CockpitControl control)control.stopCockpit();
         binding.paused=paused;binding.bestError=Double.POSITIVE_INFINITY;binding.stalled=0;binding.stable=0;binding.waited=0;
-        binding.recovery.clear();
+        binding.recovery.clear();binding.queueSince=Long.MAX_VALUE;
         if(!paused)binding.flight.restart();data.setDirty();
     }
     public static void tick(ServerLevel level) {
@@ -121,6 +125,7 @@ public final class NavigationService {
         observe(level);
         if(level.getGameTime()%20==0)RadarContacts.get(level.getServer()).sample(level);
         var data=NavigationData.get(level);
+        BerthManager.refresh(level,data);
         boolean restored=false;
         for(var binding:List.copyOf(data.bindings.values())) {
             if(!binding.dimension.equals(level.dimension().location().toString())) continue;
@@ -164,6 +169,12 @@ public final class NavigationService {
     private static void update(ServerLevel level, NavigationData data, NavigationData.Binding b, ServerSubLevel sub) {
         if(!data.valid(b.dimension,b.route)) { b.fault="INVALID_ROUTE"; }
         var cab=cockpit(sub);
+        var point=cab==null?new Vector3d(sub.logicalPose().position()):cockpitPosition(sub,cab);
+        b.sampleTick = level.getGameTime();
+        b.actualOrientation.set(sub.logicalPose().orientation());
+        b.vehicleName = vehicleName(sub);
+        b.x=point.x;b.y=point.y;b.z=point.z;
+        if(level.getGameTime()%20==0)data.setDirty();
         if(b.stopped()) {
             if(!b.outputStopped&&cab instanceof CockpitControl control)control.stopCockpit();
             b.outputStopped=true;
@@ -173,12 +184,6 @@ public final class NavigationService {
         if(retained!=null&&retained.frozenReason!=null) { b.fault=retained.frozenReason;b.status="STOPPED";data.setDirty();return; }
         if(retained==null) RetentionManager.anchor(sub);
         if(sub.getLastSerializationPointer()!=null) b.pointer=sub.getLastSerializationPointer();
-        var point=cab==null?new Vector3d(sub.logicalPose().position()):cockpitPosition(sub,cab);
-        b.sampleTick = level.getGameTime();
-        b.actualOrientation.set(sub.logicalPose().orientation());
-        b.vehicleName = vehicleName(sub);
-        b.x=point.x;b.y=point.y;b.z=point.z;
-        if(level.getGameTime()%20==0)data.setDirty();
         if(b.paused) {
             b.status="PAUSED";
             // Migrate older saves which persisted a paused flight but no standby target.
@@ -228,21 +233,33 @@ public final class NavigationService {
         if(b.recovery.active()){
             recover(control,b);return;
         }
-        control.configureNavigation(b.route.maxSpeed(),b.route.maxAcceleration());
+        control.configureNavigation(b.route.maxSpeed(b.next),b.route.maxAcceleration());
         control.configureNavigationPid(control.tuning().effective(b.route.pid()));
+        int cruiseHeight=b.route.cruiseHeight(b.next);
+        double approachDistance=Math.hypot(point.x-station.target().x,point.z-station.target().z);
+        boolean needsBerth=!stop.waypoint()&&b.flight.phase()!=FlightLeg.Phase.CLIMBING&&b.flight.phase()!=FlightLeg.Phase.ALIGNING_DEPARTURE
+                &&(b.flight.phase()!=FlightLeg.Phase.CRUISING||approachDistance<=64&&(b.berth==null||b.berth.equals(station.id())||approachDistance<24));
+        boolean wasQueued=b.queueSince!=Long.MAX_VALUE;
+        if(needsBerth&&!BerthManager.request(data,b,station,level.getGameTime())){
+            var holding=BerthManager.holdingPoint(data,b,station);
+            b.status="WAITING_BERTH";b.error=point.distance(holding);b.stalled=0;b.bestError=Double.POSITIVE_INFINITY;
+            control.configureNavigation(Math.min(b.route.maxSpeed(b.next),8),b.route.maxAcceleration());
+            control.navigateTo(holding,HeadingGuidance.upright(sub.logicalPose().orientation()));return;
+        }
+        if(wasQueued&&b.queueSince==Long.MAX_VALUE){b.flight.restart();b.headingStop=-1;b.headingPhase=null;b.stalled=0;data.setDirty();}
         boolean orientationChanged=orient(b,station,point);
         double angularError=HeadingGuidance.error(sub.logicalPose().orientation(),b.orientation);
-        var step=b.flight.tick(point,observed.velocity(),observed.omega(),b.route.cruiseHeight(),station.target(),stop.waitTicks(),
-                b.forward!=null,angularError);
+        var step=b.flight.tick(point,observed.velocity(),observed.omega(),cruiseHeight,station.target(),stop.waitTicks(),
+                b.forward!=null,angularError,stop.waypoint(),!stop.waitForSignal()||DepartureSignal.powered(level,station));
         b.status=step.status();b.waited=b.flight.waited();b.error=point.distance(step.target());
         orientationChanged|=orient(b,station,point);
         angularError=HeadingGuidance.error(sub.logicalPose().orientation(),b.orientation);
         if(step.phaseChanged()) { b.bestError=Double.POSITIVE_INFINITY;b.stalled=0;data.setDirty(); }
         double progressError=Math.max(Math.max(b.error,angularError*4),Math.max(b.speed,observed.omega().length()*4));
-        boolean atTarget=b.flight.settled(point,observed.velocity(),observed.omega(),b.route.cruiseHeight(),station.target(),angularError);
+        boolean atTarget=b.flight.settled(point,observed.velocity(),observed.omega(),cruiseHeight,station.target(),angularError);
         // Briefly touching the tolerance envelope must not hide endless oscillation.
         // A completed phase resets this above; stable station waiting is genuine progress too.
-        if(b.status.equals("AT_STATION")||progressError<b.bestError-0.01) { b.bestError=progressError;b.stalled=0; } else b.stalled++;
+        if((b.status.equals("AT_STATION")||b.status.equals("WAITING_SIGNAL"))||progressError<b.bestError-0.01) { b.bestError=progressError;b.stalled=0; } else b.stalled++;
         if(b.stalled>1200&&!atTarget) {
             b.recovery.start(point,sub.logicalPose().orientation());b.flight.resetStability();
             b.bestError=Double.POSITIVE_INFINITY;b.stalled=0;recover(control,b);data.setDirty();return;
@@ -254,12 +271,12 @@ public final class NavigationService {
             data.setDirty();
         }
         if(step.departed()) {
-            b.next=(b.next+1)%b.route.stops().size();b.flight.restart();b.waited=0;
+            b.next=(b.next+1)%b.route.stops().size();b.flight.restart();b.queueSince=Long.MAX_VALUE;b.waited=0;
             b.headingStop=-1;b.headingPhase=null;b.destination=null;
             b.bestError=Double.POSITIVE_INFINITY;b.stalled=0;b.status="CLIMBING";data.setDirty();
         }
         if(wasRecovering||step.phaseChanged()||step.departed()||orientationChanged||destinationChanged||level.getGameTime()%5==0) {
-            var target=b.flight.target(point,b.route.cruiseHeight(),data.stations.get(b.route.stops().get(b.next).station()).target());
+            var target=b.flight.target(point,b.route.cruiseHeight(b.next),data.stations.get(b.route.stops().get(b.next).station()).target());
             control.navigateTo(target,b.orientation);
         }
     }
@@ -269,7 +286,7 @@ public final class NavigationService {
         // Temporary conservative gains never overwrite either saved PD source.
         control.configureNavigationPid(NavigationPidSettings.DEFAULT);
         // Restrict return speed, but retain the configured braking budget while the hull is drifting.
-        control.configureNavigation(Math.min(binding.route.maxSpeed(),1),binding.route.maxAcceleration());
+        control.configureNavigation(Math.min(binding.route.maxSpeed(binding.next),1),binding.route.maxAcceleration());
         control.navigateTo(binding.recovery.target(),binding.recovery.orientation());
     }
     private static boolean orient(NavigationData.Binding binding,NavigationData.Station station,org.joml.Vector3dc point){

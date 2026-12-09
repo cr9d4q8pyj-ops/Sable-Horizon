@@ -40,6 +40,8 @@ public final class NavigationData extends SavedData {
         public FlightLeg flight=new FlightLeg();
         public final FlightRecovery recovery=new FlightRecovery();
         public boolean paused;
+        public UUID berth;
+        public long queueSince=Long.MAX_VALUE;
         public double x, y, z, error;
         public transient double speed;
         public transient long sampleTick = Long.MIN_VALUE;
@@ -71,10 +73,14 @@ public final class NavigationData extends SavedData {
         return server.overworld().getDataStorage().computeIfAbsent(FACTORY, "sablehorizon_navigation");
     }
     public boolean valid(String dimension, NavigationRoute route) {
-        return route.hasTwoStations() && route.stops().stream().allMatch(stop -> {
-            Station station=stations.get(stop.station()); return station!=null && station.dimension.equals(dimension)&&route.cruiseHeight()>=station.target().y;
-        }) && route.stops().stream().map(stop->stations.get(stop.station()).pos).distinct().limit(2).count()==2;
+        if(!route.hasTwoStations())return false;
+        for(int i=0;i<route.stops().size();i++){
+            var stop=route.stops().get(i);var station=stations.get(stop.station());
+            if(station==null||!station.dimension.equals(dimension)||(!stop.waypoint()&&route.cruiseHeight(i)<station.target().y))return false;
+        }
+        return route.stops().stream().map(stop->stations.get(stop.station()).pos).distinct().limit(2).count()==2;
     }
+
     public boolean eligible(ServerLevel level, UUID id) {
         Binding b=bindings.get(id);
         return b!=null && !b.stopped() && b.dimension.equals(level.dimension().location().toString()) && valid(b.dimension,b.route);
@@ -86,7 +92,7 @@ public final class NavigationData extends SavedData {
     public void removeStation(UUID id) { if (stations.remove(id)!=null) setDirty(); }
     public void removeBinding(UUID id) { if (bindings.remove(id)!=null) setDirty(); }
     @Override public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
-        tag.putInt("Schema",4); var ss=new ListTag(); var bs=new ListTag();
+        tag.putInt("Schema",5); var ss=new ListTag(); var bs=new ListTag();
         for (Station s:stations.values()) {
             var t=new CompoundTag(); t.putUUID("Id",s.id); t.putString("Dimension",s.dimension); t.putLong("Pos",s.pos.asLong()); t.putString("Name",s.name);s.settings.save(t); ss.add(t);
         }
@@ -95,6 +101,8 @@ public final class NavigationData extends SavedData {
             t.putString("VehicleName", b.vehicleName);
             t.putString("Dimension",b.dimension); t.put("Route",b.route.save()); t.putInt("Next",b.next); t.putInt("Waited",b.waited);
             t.putBoolean("Paused",b.paused);
+            if(b.berth!=null)t.putUUID("Berth",b.berth);
+            if(b.queueSince!=Long.MAX_VALUE)t.putLong("QueueSince",b.queueSince);
             t.put("FlightLeg",b.flight.save());
             t.put("Recovery",b.recovery.save());
             if(b.forward!=null)t.putString("Forward",b.forward.getName());
@@ -108,7 +116,7 @@ public final class NavigationData extends SavedData {
         }
         tag.put("Stations",ss);tag.put("Bindings",bs);return tag;
     }
-    static NavigationData load(CompoundTag root, HolderLookup.Provider registries) {
+    public static NavigationData load(CompoundTag root, HolderLookup.Provider registries) {
         var data=new NavigationData();
         var ss=root.getList("Stations",Tag.TAG_COMPOUND);var bs=root.getList("Bindings",Tag.TAG_COMPOUND);
         for(int i=0;i<Math.min(ss.size(),MAX_STATIONS);i++) try {
@@ -121,6 +129,8 @@ public final class NavigationData extends SavedData {
             if(!b.route.hasTwoStations()) throw new IllegalArgumentException("invalid route");
             b.next=Math.floorMod(t.getInt("Next"),b.route.stops().size());b.waited=Math.clamp(t.getInt("Waited"),0,NavigationRoute.MAX_WAIT_TICKS);
             b.paused=t.getBoolean("Paused");
+            if(t.hasUUID("Berth"))b.berth=t.getUUID("Berth");
+            if(t.contains("QueueSince"))b.queueSince=t.getLong("QueueSince");
             if(t.contains("FlightLeg",Tag.TAG_COMPOUND))b.flight=FlightLeg.load(t.getCompound("FlightLeg"));
             b.recovery.load(t.getCompound("Recovery"));
             if(t.contains("Forward")){

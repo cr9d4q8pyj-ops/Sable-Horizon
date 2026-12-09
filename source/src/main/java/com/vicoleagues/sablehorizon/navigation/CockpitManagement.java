@@ -39,7 +39,7 @@ final class CockpitManagement {
         if (binding != null) {
             out.putDouble("Speed", binding.speed);
             out.putDouble("ErrorDistance", binding.error);
-            out.putInt("CruiseY", binding.route.cruiseHeight());
+            out.putInt("CruiseY", binding.route.cruiseHeight(binding.next));
             var station = data.stations.get(binding.route.stops().get(binding.next).station());
             if (station != null) out.putString("Next", station.name());
         }

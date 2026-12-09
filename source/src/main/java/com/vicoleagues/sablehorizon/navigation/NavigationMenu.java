@@ -26,7 +26,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 public final class NavigationMenu extends AbstractContainerMenu {
     public static final int RADAR=0,STATION=1,SCHEDULE=2,COCKPIT=3,PAGE_SIZE=6;
     public static final int RENAME=1,ADD=2,REMOVE=3,UP=4,DOWN=5,WAIT=6,PAGE=7,CRUISE_HEIGHT=8,FLIGHT_SETTINGS=9,PID_SETTINGS=10,STATION_SETTINGS=11;
-    public static final int SELECT_RECALL=12,RECALL=13,BACK_RECALL=14;
+    public static final int SELECT_RECALL=12,RECALL=13,BACK_RECALL=14,STOP_SETTINGS=15;
     public final int kind;
     public final BlockPos pos;
     public final InteractionHand hand;
@@ -94,7 +94,13 @@ public final class NavigationMenu extends AbstractContainerMenu {
             else if(kind==STATION&&player.getAbilities().mayBuild
                     &&NavigationAccess.entity(player.serverLevel(),pos) instanceof MachineInfoBlockEntity info){
                 if(action==RENAME)info.rename(text);
-                else if(action==STATION_SETTINGS){info.configureStation(value,Double.parseDouble(text));notice="sablehorizon.ui.station_settings_saved";}
+                else if(action==STATION_SETTINGS){
+                    String[] fields=text.split(",",-1);
+                    if(fields.length==1)info.configureStation(value,Double.parseDouble(text));
+                    else if(fields.length==4)info.configureStation(new StationSettings(value,Double.parseDouble(fields[0]),Integer.parseInt(fields[1]),Integer.parseInt(fields[2]),Integer.parseInt(fields[3])));
+                    else throw new IllegalArgumentException("请输入机头朝向与候机偏移");
+                    notice="sablehorizon.ui.station_settings_saved";
+                }
                 else throw new IllegalArgumentException("未知站点操作");
             }
             else if(kind==SCHEDULE) editSchedule(player,action,text,value,row);
@@ -144,7 +150,15 @@ public final class NavigationMenu extends AbstractContainerMenu {
             switch(action) {
                 case REMOVE -> stops.remove(row);
                 case UP,DOWN -> { int other=row+(action==UP?-1:1);if(other<0||other>=stops.size())throw new IllegalArgumentException("已到列表边界");java.util.Collections.swap(stops,row,other); }
-                case WAIT -> { if(value<0||value>600)throw new IllegalArgumentException("停站时间为 0–600 秒");stops.set(row,new NavigationRoute.Stop(stops.get(row).station(),value*20)); }
+                case WAIT -> { if(value<0||value>600)throw new IllegalArgumentException("停站时间为 0–600 秒");stops.set(row,stops.get(row).withWait(value*20)); }
+                case STOP_SETTINGS -> {
+                    String[] fields=text.split(",",-1);if(fields.length!=4||value<0||value>600)throw new IllegalArgumentException("无效航段设置");
+                    if(!fields[0].matches("true|false")||!fields[1].matches("true|false"))throw new IllegalArgumentException("无效停站类型");
+                    boolean waypoint=Boolean.parseBoolean(fields[0]);
+                    stops.set(row,new NavigationRoute.Stop(stops.get(row).station(),waypoint?0:value*20,waypoint,!waypoint&&Boolean.parseBoolean(fields[1]),
+                            fields[2].isBlank()?null:Integer.valueOf(fields[2]),fields[3].isBlank()?null:Double.valueOf(fields[3])));
+                    notice="sablehorizon.ui.stop_saved";
+                }
                 default -> throw new IllegalArgumentException("未知时刻表操作");
             }
         }
@@ -167,7 +181,7 @@ public final class NavigationMenu extends AbstractContainerMenu {
         }
         if(kind==SCHEDULE) {
             var stops=NavigationRoute.fromItem(player.getItemInHand(hand));var routeRows=new ListTag();
-            for(var stop:stops.stops()) { var row=new CompoundTag();row.putString("Station",stop.station().toString());var station=data.stations.get(stop.station());row.putString("Name",station==null?"<站点已删除>":station.name());row.putInt("Wait",stop.waitTicks()/20);routeRows.add(row); }
+            for(var stop:stops.stops()) { var row=stop.save();row.putString("Station",stop.station().toString());var station=data.stations.get(stop.station());row.putString("Name",station==null?"<站点已删除>":station.name());row.putInt("Wait",stop.waitTicks()/20);routeRows.add(row); }
             out.put("Route",routeRows);out.putInt("CruiseY",stops.cruiseHeight());out.putBoolean("Valid",data.valid(player.level().dimension().location().toString(),stops));
             out.putDouble("MaxSpeed",stops.maxSpeed());out.putDouble("MaxAcceleration",stops.maxAcceleration());
             out.put("Pid",stops.pid().save());
@@ -185,8 +199,8 @@ public final class NavigationMenu extends AbstractContainerMenu {
             var row=new CompoundTag();row.putString("Vehicle",b.vehicle.toString());row.putString("Name",b.vehicleName);row.putString("Dimension",b.dimension);
             row.putString("State",b.status);row.putString("Fault",b.fault.length()>128?b.fault.substring(0,128):b.fault);
             row.putDouble("X",b.x);row.putDouble("Y",b.y);row.putDouble("Z",b.z);row.putDouble("Error",b.error);
-            row.putInt("CruiseY",b.route.cruiseHeight());
-            row.putDouble("MaxSpeed",b.route.maxSpeed());row.putDouble("MaxAcceleration",b.route.maxAcceleration());
+            row.putInt("CruiseY",b.route.cruiseHeight(b.next));
+            row.putDouble("MaxSpeed",b.route.maxSpeed(b.next));row.putDouble("MaxAcceleration",b.route.maxAcceleration());
             var stop=b.route.stops().get(b.next);var station=data.stations.get(stop.station());row.putString("Next",station==null?"<站点已删除>":station.name());
             if(station!=null)station.settings().save(row);
             var level=player.server.getLevel(ResourceKey.create(Registries.DIMENSION,ResourceLocation.parse(b.dimension)));

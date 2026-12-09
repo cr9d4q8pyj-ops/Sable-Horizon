@@ -21,7 +21,7 @@ public final class StationArrivals {
             int count = binding.route.stops().size();
             for (int offset = 0; offset < count; offset++) {
                 int index = Math.floorMod(binding.next + offset, count);
-                if (!binding.route.stops().get(index).station().equals(station.id())) continue;
+                if (binding.route.stops().get(index).waypoint()||!binding.route.stops().get(index).station().equals(station.id())) continue;
                 String state = binding.paused ? "PAUSED" : binding.stopped() ? "STOPPED" : binding.status;
                 double seconds = Double.NaN;
                 if (running(state) && data.valid(binding.dimension, binding.route)
@@ -29,7 +29,8 @@ public final class StationArrivals {
                     seconds = estimate(data, binding, offset);
                 }
                 String name = binding.vehicleName.isBlank() ? "载具 " + binding.vehicle.toString().substring(0, 8) : binding.vehicleName;
-                arrivals.add(new Arrival(binding.vehicle, name, offset, seconds, state));
+                int dockStops=0;for(int i=0;i<offset;i++)if(!binding.route.stops().get((binding.next+i)%count).waypoint())dockStops++;
+                arrivals.add(new Arrival(binding.vehicle, name, dockStops, seconds, state));
                 break;
             }
         }
@@ -48,6 +49,8 @@ public final class StationArrivals {
 
     private static double estimate(NavigationData data, NavigationData.Binding b, int offset) {
         int count = b.route.stops().size();
+        if(b.status.equals("WAITING_BERTH")||b.status.equals("WAITING_SIGNAL"))return Double.NaN;
+        for(int i=0;i<offset;i++)if(b.route.stops().get((b.next+i)%count).waitForSignal())return Double.NaN;
         var first = data.stations.get(b.route.stops().get(b.next).station());
         var point = new Vector3d(b.x, b.y, b.z);
         double seconds = remainingLeg(b, point, first);
@@ -60,7 +63,8 @@ public final class StationArrivals {
             seconds += Math.max(0, stop.waitTicks() - waited) / 20.0;
             var orientation = b.forward == null ? b.orientation
                     : HeadingGuidance.orientation(b.forward, from.settings().heading(), b.orientation);
-            seconds += fullLeg(b, from.target(), to, orientation);
+            var origin=stop.waypoint()?new Vector3d(from.target().x,b.route.cruiseHeight(index),from.target().z):from.target();
+            seconds += fullLeg(b, origin, to, orientation,(index+1)%count);
         }
         return seconds;
     }
@@ -73,26 +77,28 @@ public final class StationArrivals {
         var arrival = b.forward == null ? b.orientation
                 : HeadingGuidance.orientation(b.forward, destination.settings().heading(), b.orientation);
         double seconds = 0;
-        if (phase == FlightLeg.Phase.CLIMBING) seconds += travel(b, Math.abs(b.route.cruiseHeight() - point.y())) + .25;
+        if (phase == FlightLeg.Phase.CLIMBING) seconds += travel(b, Math.abs(b.route.cruiseHeight(b.next) - point.y())) + .25;
         if (phase == FlightLeg.Phase.CLIMBING || phase == FlightLeg.Phase.ALIGNING_DEPARTURE)
             seconds += turn(b, b.actualOrientation, cruise);
         if (phase == FlightLeg.Phase.CLIMBING || phase == FlightLeg.Phase.ALIGNING_DEPARTURE || phase == FlightLeg.Phase.CRUISING)
             seconds += travel(b, Math.hypot(dock.x - point.x(), dock.z - point.z())) + .25;
+        if(b.route.stops().get(b.next).waypoint())return seconds;
         if (phase != FlightLeg.Phase.DESCENDING)
             seconds += turn(b, phase == FlightLeg.Phase.ALIGNING_ARRIVAL ? b.actualOrientation : cruise, arrival);
-        seconds += travel(b, Math.abs((phase == FlightLeg.Phase.DESCENDING ? point.y() : b.route.cruiseHeight()) - dock.y)) + 1;
+        seconds += travel(b, Math.abs((phase == FlightLeg.Phase.DESCENDING ? point.y() : b.route.cruiseHeight(b.next)) - dock.y)) + 1;
         return seconds;
     }
 
-    private static double fullLeg(NavigationData.Binding b, Vector3dc point, NavigationData.Station destination, Quaterniondc rotation) {
-        var dock = destination.target();
-        var cruise = cruiseHeading(b, point, dock, rotation);
-        var arrival = b.forward == null ? b.orientation
-                : HeadingGuidance.orientation(b.forward, destination.settings().heading(), b.orientation);
-        return travel(b, Math.abs(b.route.cruiseHeight() - point.y()))
-                + travel(b, Math.hypot(dock.x - point.x(), dock.z - point.z()))
-                + travel(b, Math.abs(b.route.cruiseHeight() - dock.y))
-                + turn(b, rotation, cruise) + turn(b, cruise, arrival) + 1.5;
+    private static double fullLeg(NavigationData.Binding b, Vector3dc point, NavigationData.Station destination, Quaterniondc rotation,int index) {
+        var dock=destination.target();var cruise=cruiseHeading(b,point,dock,rotation);
+        int height=b.route.cruiseHeight(index);double speed=b.route.maxSpeed(index);
+        double result=restToRest(Math.abs(height-point.y()),speed,b.route.maxAcceleration()*.5)
+                +restToRest(Math.hypot(dock.x-point.x(),dock.z-point.z()),speed,b.route.maxAcceleration()*.5)+turn(b,rotation,cruise)+.5;
+        if(!b.route.stops().get(index).waypoint()){
+            var arrival=b.forward==null?b.orientation:HeadingGuidance.orientation(b.forward,destination.settings().heading(),b.orientation);
+            result+=restToRest(Math.abs(height-dock.y),speed,b.route.maxAcceleration()*.5)+turn(b,cruise,arrival)+1;
+        }
+        return result;
     }
 
     private static Quaterniond cruiseHeading(NavigationData.Binding b, Vector3dc point, Vector3dc dock, Quaterniondc fallback) {
@@ -106,7 +112,7 @@ public final class StationArrivals {
     }
 
     private static double travel(NavigationData.Binding b, double distance) {
-        return restToRest(distance, b.route.maxSpeed(), b.route.maxAcceleration() * .5);
+        return restToRest(distance, b.route.maxSpeed(b.next), b.route.maxAcceleration() * .5);
     }
 
     private static double restToRest(double distance, double speed, double acceleration) {

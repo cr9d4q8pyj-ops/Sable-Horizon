@@ -48,12 +48,15 @@ public final class MachineInfoBlockEntity extends BlockEntity implements IHaveGo
         setChanged();level.sendBlockUpdated(worldPosition,getBlockState(),getBlockState(),3);
     }
     public void configureStation(int height,double yaw){
-        var next=new StationSettings(height,yaw);var old=station();
+        configureStation(new StationSettings(height,yaw));
+    }
+    public void configureStation(StationSettings next){
+        var old=station();
         var changed=new NavigationData.Station(old.id(),old.dimension(),old.pos(),old.name(),next);
         var data=NavigationData.get((ServerLevel)level);
         for(var binding:data.bindings.values())if(!binding.stopped()&&binding.dimension.equals(old.dimension())
-                &&binding.route.stops().stream().anyMatch(stop->stop.station().equals(old.id()))
-                &&binding.route.cruiseHeight()<changed.target().y())
+                &&java.util.stream.IntStream.range(0,binding.route.stops().size()).anyMatch(i->!binding.route.stops().get(i).waypoint()
+                    &&binding.route.stops().get(i).station().equals(old.id())&&binding.route.cruiseHeight(i)<changed.target().y()))
             throw new IllegalArgumentException("停靠点高于已有航线巡航高度，请先提高巡航高度并重新绑定");
         data.station(changed);settings=next;setChanged();
         level.sendBlockUpdated(worldPosition,getBlockState(),getBlockState(),3);

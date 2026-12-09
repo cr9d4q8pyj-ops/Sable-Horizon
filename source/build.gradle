@@ -30,7 +30,7 @@ neoForge {
         gameTestServer {
             type = 'gameTestServer'
             gameDirectory = file('../runtime/gametest')
-            systemProperty 'neoforge.enabledGameTestNamespaces', providers.gradleProperty('testNamespaces').getOrElse('sablehorizon,sablehorizon_v060,sablehorizon_v061')
+            systemProperty 'neoforge.enabledGameTestNamespaces', providers.gradleProperty('testNamespaces').getOrElse('sablehorizon,sablehorizon_v060,sablehorizon_v061,sablehorizon_v070')
             jvmArgument '-Dsablehorizon.testTicks=' + providers.gradleProperty('testTicks').getOrElse('6000')
             jvmArgument '-Dsablehorizon.disableMixins=' + providers.gradleProperty('disableMixins').getOrElse('false')
             jvmArgument '-Dsablehorizon.railTests=' + providers.gradleProperty('railTests').getOrElse('true')
@@ -40,6 +40,7 @@ neoForge {
     mods { sablehorizon { sourceSet sourceSets.main } }
 }
 dependencies {
+    if (providers.gradleProperty('withXaero').isPresent()) runtimeOnly fileTree('../dependencies/optional') { include '*.jar' }
     implementation files('../dependencies/mods/sable-neoforge-1.21.1-2.0.6.jar')
     implementation files('../dependencies/mods/create-1.21.1-6.0.10.jar')
     compileOnly fileTree('../dependencies/compile') { include '*.jar' }
@@ -74,4 +75,5 @@ tasks.named('jar', Jar) {
     exclude 'data/sablehorizon/structure/empty.nbt'
     exclude 'data/sablehorizon_v060/**'
     exclude 'data/sablehorizon_v061/**'
+    exclude 'data/sablehorizon_v070/**'
 }

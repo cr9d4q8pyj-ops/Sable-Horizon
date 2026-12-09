@@ -18,9 +18,25 @@ public record NavigationRoute(List<Stop> stops, int cruiseHeight,double maxSpeed
     public NavigationRoute(List<Stop> stops) { this(stops,DEFAULT_CRUISE_HEIGHT); }
     public NavigationRoute(List<Stop> stops,int height){this(stops,height,FlightLimits.DEFAULT_SPEED,FlightLimits.DEFAULT_ACCELERATION);}
     public NavigationRoute(List<Stop> stops,int height,double speed,double acceleration){this(stops,height,speed,acceleration,NavigationPidSettings.DEFAULT);}
-    public record Stop(UUID station, int waitTicks) {
-        public Stop { if (station == null || waitTicks < 0 || waitTicks > MAX_WAIT_TICKS) throw new IllegalArgumentException("无效停站时间"); }
+    public record Stop(UUID station, int waitTicks, boolean waypoint, boolean waitForSignal, Integer height, Double speed) {
+        public Stop(UUID station,int waitTicks){this(station,waitTicks,false,false,null,null);}
+        public Stop {
+            if(station==null||waitTicks<0||waitTicks>MAX_WAIT_TICKS)throw new IllegalArgumentException("无效停站时间");
+            if(height!=null&&(height<MIN_CRUISE_HEIGHT||height>MAX_CRUISE_HEIGHT))throw new IllegalArgumentException("航段高度超出范围");
+            if(speed!=null&&(!Double.isFinite(speed)||speed<FlightLimits.MIN_SPEED||speed>FlightLimits.MAX_SPEED))throw new IllegalArgumentException("航段速度超出范围");
+            if(waypoint&&(waitForSignal||waitTicks!=0))throw new IllegalArgumentException("途经点不设置停站条件");
+        }
+        public Stop withWait(int ticks){return new Stop(station,ticks,waypoint,waitForSignal,height,speed);}
+        public CompoundTag save(){
+            var row=new CompoundTag();row.putUUID("Station",station);row.putInt("Wait",waitTicks);
+            row.putBoolean("Waypoint",waypoint);row.putBoolean("WaitForSignal",waitForSignal);
+            if(height!=null)row.putInt("Height",height);if(speed!=null)row.putDouble("Speed",speed);
+            return row;
+        }
+        public static Stop load(CompoundTag row){return new Stop(row.getUUID("Station"),row.getInt("Wait"),row.getBoolean("Waypoint"),row.getBoolean("WaitForSignal"),row.contains("Height")?row.getInt("Height"):null,row.contains("Speed")?row.getDouble("Speed"):null);}
     }
+    public int cruiseHeight(int index){var height=stops.get(index).height();return height==null?cruiseHeight:height;}
+    public double maxSpeed(int index){var speed=stops.get(index).speed();return speed==null?maxSpeed:speed;}
     public NavigationRoute {
         stops = List.copyOf(stops);
         if (stops.size() > MAX_STOPS) throw new IllegalArgumentException("最多 32 条站序");
@@ -35,14 +51,14 @@ public record NavigationRoute(List<Stop> stops, int cruiseHeight,double maxSpeed
     public boolean hasTwoStations() { return stops.stream().map(Stop::station).distinct().limit(2).count() == 2; }
     public CompoundTag save() {
         var tag = new CompoundTag(); var entries = new ListTag();
-        for (Stop stop : stops) { var row = new CompoundTag(); row.putUUID("Station", stop.station); row.putInt("Wait", stop.waitTicks); entries.add(row); }
-        tag.putInt("Schema", 4); tag.putInt("CruiseY",cruiseHeight);tag.putDouble("MaxSpeed",maxSpeed);tag.putDouble("MaxAcceleration",maxAcceleration);tag.put("Pid",pid.save());tag.put("Stops", entries); return tag;
+        for (Stop stop : stops) entries.add(stop.save());
+        tag.putInt("Schema", 5); tag.putInt("CruiseY",cruiseHeight);tag.putDouble("MaxSpeed",maxSpeed);tag.putDouble("MaxAcceleration",maxAcceleration);tag.put("Pid",pid.save());tag.put("Stops", entries); return tag;
     }
     public static NavigationRoute load(CompoundTag tag) {
         var rows = tag.getList("Stops", Tag.TAG_COMPOUND);
         if (rows.size() > MAX_STOPS) throw new IllegalArgumentException("时刻表超过容量上限");
         var stops = new ArrayList<Stop>();
-        for (int i = 0; i < rows.size(); i++) { var row = rows.getCompound(i); stops.add(new Stop(row.getUUID("Station"), row.getInt("Wait"))); }
+        for (int i = 0; i < rows.size(); i++) stops.add(Stop.load(rows.getCompound(i)));
         return new NavigationRoute(stops,tag.contains("CruiseY",Tag.TAG_INT)?tag.getInt("CruiseY"):DEFAULT_CRUISE_HEIGHT,
                 tag.contains("MaxSpeed")?tag.getDouble("MaxSpeed"):FlightLimits.DEFAULT_SPEED,
                 tag.contains("MaxAcceleration")?tag.getDouble("MaxAcceleration"):FlightLimits.DEFAULT_ACCELERATION,
