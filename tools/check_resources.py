@@ -101,7 +101,7 @@ for path,data in parsed.items():
         for face in element.get("faces",{}).values():
             if "uv" in face:assert len(face["uv"])==4 and all(0<=value<=16 for value in face["uv"]),path
         if "rotation" in element:assert element["rotation"]["angle"] in (-45,-22.5,0,22.5,45),path
-for name in ("blaze_cockpit_pilot","blaze_cockpit_rods","vehicle_station_flag","radar_sweep"):
+for name in ("blaze_cockpit_pilot","blaze_cockpit_rods","vehicle_station_flag"):
     assert resources.joinpath(f"assets/sablehorizon/models/block/{name}.json").is_file(),name
 assert parsed[resources/"assets/sablehorizon/models/item/navigation_schedule.json"]["textures"]["layer0"]=="sablehorizon:item/navigation_schedule"
 card=parsed[resources/"assets/sablehorizon/models/item/navigation_schedule.json"]
@@ -141,7 +141,21 @@ assert [max(e["to"][axis] for e in controller) for axis in range(3)] == [12, 8, 
 for path in resources.joinpath("assets/sablehorizon/textures").rglob("*.png"):
     data=path.read_bytes();assert data[:8]==b"\x89PNG\r\n\x1a\n",path
     w,h=struct.unpack(">II",data[16:24]);assert w==h and w>=16 and not(w&(w-1)),path
-    assert w==(16 if path.name=="navigation_schedule.png" else 64),f"Non-vanilla-density texture: {path}"
+    assert w=={"navigation_schedule.png":16,"instruments.png":32}.get(path.name,64),f"Non-vanilla-density texture: {path}"
+# The baked inventory sweep must never show behind the animated world sweep.
+models = resources/'assets/sablehorizon/models'
+for name, count in {'block/blaze_cockpit':2, 'item/blaze_cockpit':2, 'block/radar_scanner':4,
+                    'item/radar_scanner':1, 'block/vehicle_station':2,
+                    'block/vehicle_station_flag':2, 'item/vehicle_station':4}.items():
+    model = parsed[models/(name+'.json')]
+    assert model['textures']['instruments']=='sablehorizon:block/instruments'
+    patches = [(e['name'],f['uv']) for e in model['elements'] for f in e['faces'].values()
+               if f['texture']=='#instruments']
+    assert len(patches)==count, name
+    for part,uv in patches:
+        assert uv[0]<uv[2] and uv[1]<uv[3] and all((x*2).is_integer() for x in uv)
+        if part=='radar_screen':
+            assert uv==([0,0,8,8] if name.startswith('block/') else [8,0,16,8])
 for name,south_front in (("blaze_cockpit",False),("radar_scanner",False),("vehicle_station",True),("look_here",False),("vehicle_controller",False)):
     variants=parsed[resources/f"assets/sablehorizon/blockstates/{name}.json"]["variants"]
     assert set(variants)=={"facing="+direction for direction in ("north","east","south","west")},name
@@ -167,6 +181,8 @@ mineable=parsed[resources/"data/minecraft/tags/block/mineable/pickaxe.json"]
 assert not mineable["replace"] and set(mineable["values"])=={"sablehorizon:"+name for name in ("blaze_cockpit","radar_scanner","vehicle_station","look_here","vehicle_controller")}
 
 metadata=tomllib.loads((resources/"META-INF/neoforge.mods.toml").read_text())
+assert metadata["license"] == "MIT"
+assert (resources/"LICENSE").read_bytes() == (root/"LICENSE").read_bytes()
 logo=resources/metadata["mods"][0]["logoFile"]
 raw=logo.read_bytes();assert raw[:8]==b"\x89PNG\r\n\x1a\n", "Mod logo is not a PNG"
 width,height=struct.unpack(">II",raw[16:24]);assert width==height and width>0,"Mod logo must be square"

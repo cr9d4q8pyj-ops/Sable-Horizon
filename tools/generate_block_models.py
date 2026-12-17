@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Build native Minecraft JSON geometry/UVs from the approved v1 material sheets.
 
-This writes models only; it does not paint or edit raster artwork.
+Adds a dedicated instrument sheet. The source material sheets stay intact.
 """
+from instruments import apply_instruments, write_sheet
 import json
 import copy
 import struct
@@ -11,6 +12,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 ASSETS = ROOT / 'source/src/main/resources/assets/sablehorizon'
+write_sheet(ASSETS / 'textures/block/instruments.png')
 FACES = ('north', 'south', 'east', 'west', 'up', 'down')
 
 
@@ -67,8 +69,11 @@ def write(path, value):
 
 
 def model(atlas, elements, gui_scale=.58):
+    textures = {'atlas': f'sablehorizon:block/{atlas}', 'particle': f'sablehorizon:block/{atlas}'}
+    if apply_instruments(elements):
+        textures['instruments'] = 'sablehorizon:block/instruments'
     return {'parent': 'minecraft:block/block', 'render_type': 'minecraft:cutout',
-            'textures': {'atlas': f'sablehorizon:block/{atlas}', 'particle': f'sablehorizon:block/{atlas}'},
+            'textures': textures,
             'display': {
                 'gui': {'rotation': [25, 225, 0], 'translation': [0, 0, 0], 'scale': [gui_scale] * 3},
                 'ground': {'rotation': [0, 0, 0], 'translation': [0, 3, 0], 'scale': [.25] * 3},
@@ -221,28 +226,14 @@ for x in (.875, 13.125):
     for z in (1.875, 12.125):
         radar.append(box('brass_foot_rivet', [x, 1, z], [x + 2, 2.8, z + 2], (2, 0)))
 
-# Fixed dial/contacts and a separate rotating sweep. All sweep rectangles remain
-# within a radius of five model units, so rotation cannot cross the bezel.
+# RadarRenderer draws the moving sweep separately from these fixed contacts.
 green = [2.76, 4.76, 2.99, 4.99]
 for x, z in ((5, 5), (10.5, 8.5), (7, 10)):
     contact = box('radar_contact', [x, 12.21, z], [x + .5, 12.25, z + .5], rotation=incline)
     contact['faces'] = {'up': {'texture': '#atlas', 'uv': green}}
     radar.append(contact)
-sweep = []
-for index, (x0, x1, z0) in enumerate(((7.9, 8.15, 3.7), (8.15, 8.6, 4.2), (8.6, 9.05, 4.6),
-                                       (9.05, 9.5, 5.1), (9.5, 9.95, 5.8), (9.95, 10.4, 6.6))):
-    ray = box('sweep_ray' if index == 0 else 'sweep_trail', [x0, 0, z0], [x1, .02, 8])
-    ray['faces'] = {'up': {'texture': '#atlas', 'uv': green if index < 2 else [5.76, 5.76, 5.99, 5.99]}}
-    sweep.append(ray)
 write('models/block/radar_scanner.json', model('radar_scanner_atlas', radar, .54))
-write('models/block/radar_sweep.json', model('radar_scanner_atlas', sweep))
 radar_item = copy.deepcopy([element for element in radar if element['name'] != 'radar_contact'])
-for element in radar_item:
-    if element['name'] == 'radar_screen':
-        # The baked inventory dial has a transparent first column in its swatch.
-        uv = tile(0, 1)
-        uv[0] = .25
-        element['faces']['up']['uv'] = uv
 write('models/item/radar_scanner.json', model('radar_scanner_atlas', radar_item, .54))
 
 # Canonical front is south, matching the existing station facing rotations.

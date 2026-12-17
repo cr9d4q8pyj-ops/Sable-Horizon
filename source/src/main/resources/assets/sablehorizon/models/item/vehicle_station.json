@@ -3,7 +3,8 @@
   "render_type": "minecraft:cutout",
   "textures": {
     "atlas": "sablehorizon:block/vehicle_station_atlas",
-    "particle": "sablehorizon:block/vehicle_station_atlas"
+    "particle": "sablehorizon:block/vehicle_station_atlas",
+    "instruments": "sablehorizon:block/instruments"
   },
   "display": {
     "gui": {
@@ -418,12 +419,12 @@
           ]
         },
         "south": {
-          "texture": "#atlas",
+          "texture": "#instruments",
           "uv": [
-            12.16,
-            4.16,
-            15.84,
-            7.84
+            0.0,
+            10.0,
+            4.0,
+            12.0
           ]
         },
         "east": {
@@ -487,12 +488,12 @@
           ]
         },
         "south": {
-          "texture": "#atlas",
+          "texture": "#instruments",
           "uv": [
-            8.16,
-            4.16,
-            11.84,
-            7.84
+            4.0,
+            10.0,
+            6.0,
+            14.0
           ]
         },
         "east": {
@@ -1582,21 +1583,21 @@
       ],
       "faces": {
         "north": {
-          "texture": "#atlas",
+          "texture": "#instruments",
           "uv": [
-            4.25,
-            4.25,
-            6.55,
-            6.125
+            8.0,
+            8.0,
+            16.0,
+            14.5
           ]
         },
         "south": {
-          "texture": "#atlas",
+          "texture": "#instruments",
           "uv": [
-            0.16,
-            4.16,
-            3.84,
-            7.84
+            8.0,
+            8.0,
+            16.0,
+            14.5
           ]
         },
         "east": {

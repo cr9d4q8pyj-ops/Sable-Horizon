@@ -3,7 +3,8 @@
   "render_type": "minecraft:cutout",
   "textures": {
     "atlas": "sablehorizon:block/radar_scanner_atlas",
-    "particle": "sablehorizon:block/radar_scanner_atlas"
+    "particle": "sablehorizon:block/radar_scanner_atlas",
+    "instruments": "sablehorizon:block/instruments"
   },
   "display": {
     "gui": {
@@ -463,12 +464,12 @@
           ]
         },
         "up": {
-          "texture": "#atlas",
+          "texture": "#instruments",
           "uv": [
-            4.16,
-            4.16,
-            7.84,
-            7.84
+            0.0,
+            0.0,
+            8.0,
+            8.0
           ]
         },
         "down": {
@@ -1456,12 +1457,12 @@
       ],
       "faces": {
         "up": {
-          "texture": "#atlas",
+          "texture": "#instruments",
           "uv": [
-            2.76,
-            4.76,
-            2.99,
-            4.99
+            0.5,
+            14.5,
+            1.5,
+            15.5
           ]
         }
       },
@@ -1489,12 +1490,12 @@
       ],
       "faces": {
         "up": {
-          "texture": "#atlas",
+          "texture": "#instruments",
           "uv": [
-            2.76,
-            4.76,
-            2.99,
-            4.99
+            0.5,
+            14.5,
+            1.5,
+            15.5
           ]
         }
       },
@@ -1522,12 +1523,12 @@
       ],
       "faces": {
         "up": {
-          "texture": "#atlas",
+          "texture": "#instruments",
           "uv": [
-            2.76,
-            4.76,
-            2.99,
-            4.99
+            0.5,
+            14.5,
+            1.5,
+            15.5
           ]
         }
       },

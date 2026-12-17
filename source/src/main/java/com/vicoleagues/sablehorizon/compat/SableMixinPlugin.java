@@ -25,7 +25,7 @@ public final class SableMixinPlugin implements IMixinConfigPlugin {
             verify("dev/ryanhcode/sable/sublevel/storage/holding/SubLevelHoldingChunkMap.class",
                     "9afae78cad84cefba6c3d45bb0c4a4a10d5ac3bf90bfd289f31a58adc9b9c6da");
             CompatibilityGate.available = true;
-            CompatibilityGate.reason = "verified Sable 2.0.6 hooks";
+            CompatibilityGate.reason = "verified Sable retention hooks";
             try {
                 verify("dev/ryanhcode/sable/mixin/respawn_point/ServerPlayerMixin.class",
                         "d861c77ef16269c8bdabc9df6481e9e3eb5b35945a7b631660ed326a9c6366fc");

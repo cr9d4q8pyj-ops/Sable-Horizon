@@ -1,0 +1,42 @@
+[
+  {
+    "file": "create_flight_control-neoforge-0.7.2.jar",
+    "url": "https://cdn.modrinth.com/data/IGVrnkhH/versions/Vm5B86yz/create_flight_control-neoforge-0.7.2.jar",
+    "sha256": "b8870eb9da517eab6f223b10b796eb93076c42f1f65082dcb4e76d338da4735f"
+  },
+  {
+    "file": "create_flight_control-neoforge-0.7.3.jar",
+    "url": "https://cdn.modrinth.com/data/IGVrnkhH/versions/KwRmSpex/create_flight_control-neoforge-0.7.3.jar",
+    "sha256": "818320b590838d9f804e2d5fd8581946e7462e50edf6e9676ef8be18bb6780f3"
+  },
+  {
+    "file": "create_flight_control-neoforge-0.7.5.jar",
+    "url": "https://cdn.modrinth.com/data/IGVrnkhH/versions/eyjd4QJi/create_flight_control-neoforge-0.7.5.jar",
+    "sha256": "2960dfb27254c941dc4b17296b0e17569b1f68676a0319792ae09f0aad7e2b26"
+  },
+  {
+    "file": "create_flight_control-neoforge-0.7.7.jar",
+    "url": "https://cdn.modrinth.com/data/IGVrnkhH/versions/act82pgK/create_flight_control-neoforge-0.7.7.jar",
+    "sha256": "acc79b059ceb74358f4039e6c194b2705564b6c9366d7aa27fed4b2e83b6a8ed"
+  },
+  {
+    "file": "create_flight_control-neoforge-0.8.5.jar",
+    "url": "https://cdn.modrinth.com/data/IGVrnkhH/versions/7EiOHIDJ/create_flight_control-neoforge-0.8.5.jar",
+    "sha256": "d8bb4d474ae798b4fd12eb5e5e4f34e7d4b63d451a236d37516f73f194cf5cc4"
+  },
+  {
+    "file": "geckolib-neoforge-1.21.1-4.9.6.jar",
+    "url": "https://cdn.modrinth.com/data/8BmcQJ2H/versions/k7D9pAsm/geckolib-neoforge-1.21.1-4.9.6.jar",
+    "sha256": "f1d8bb6beb736d566e1ef5f9cf53ffe32d820668c79ca4599c856c61f4aed9ee"
+  },
+  {
+    "file": "sable-neoforge-1.21.1-2.0.4.jar",
+    "url": "https://cdn.modrinth.com/data/T9PomCSv/versions/bMSNCogw/sable-neoforge-1.21.1-2.0.4.jar",
+    "sha256": "06f34fe28749de185b318b8ed2e046e8a5ffad20c20bdf433a06e0267af6870b"
+  },
+  {
+    "file": "sable-neoforge-1.21.1-2.0.5.jar",
+    "url": "https://cdn.modrinth.com/data/T9PomCSv/versions/U678xqle/sable-neoforge-1.21.1-2.0.5.jar",
+    "sha256": "c8710f85bc780bbf523e6726ceaaf76dd0b8c61479db497b382c6bb34317e7ab"
+  }
+]

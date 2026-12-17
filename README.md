@@ -1,14 +1,30 @@
 # Sable Horizon
 
-当前版本 **0.7.0**，适用于 Minecraft 1.21.1 / NeoForge。为 Sable 物理飞艇提供循环航班、站点与泊位管理、手动操纵，以及可选的 Xaero 世界地图联动。
+当前版本 **0.7.1**，适用于 Minecraft 1.21.1 / NeoForge。为 Sable 物理飞艇提供循环航班、站点与泊位管理、手动操纵，以及可选的 Xaero 世界地图联动。
 
 ## 安装
 
-在 [0.7.0 发布页](https://github.com/cr9d4q8pyj-ops/Sable-Horizon/releases/tag/v0.7.0) 下载 `sablehorizon-1.21.1-0.7.0.jar`，放入客户端和服务端的 `mods` 目录，替换旧 Horizon，仅保留一个版本。`-sources.jar` 和源码 ZIP 供开发使用。升级前备份存档，客户端与服务端均需更新至 0.7.0。
+在 [0.7.1 发布页](https://github.com/cr9d4q8pyj-ops/Sable-Horizon/releases/tag/v0.7.1) 下载 `sablehorizon-1.21.1-0.7.1.jar`，放入客户端和服务端的 `mods` 目录，替换旧 Horizon，仅保留一个版本。`-sources.jar` 和源码 ZIP 供开发使用。升级前备份存档，客户端与服务端均需更新至 0.7.1。
 
-已验证环境为 Java 21、NeoForge 21.1.248、Create 6.0.10、Sable 2.0.6。自动飞行和手动操纵需要 Create: Flight Control 0.6.2；当前适配引擎环境为 Aeronautics bundled 1.3.3，其中包含 Simulated 1.3.3，请勿重复安装旧版独立 Simulated。Simurail 可选。Xaero's World Map 仅用于客户端地图显示，已验证版本为 NeoForge 1.21.1 / 1.47.0。
+已验证环境为 Java 21、NeoForge 21.1.248、Create 6.0.10、Sable 2.0.6。自动飞行和手动操纵需要兼容的 Create: Flight Control，版本搭配见下表；当前适配引擎环境为 Aeronautics bundled 1.3.3，其中包含 Simulated 1.3.3，请勿重复安装旧版独立 Simulated。Simurail 可选。Xaero's World Map 仅用于客户端地图显示，已验证版本为 NeoForge 1.21.1 / 1.47.0。
 
 依赖下载与校验信息见 [依赖说明](dependencies/README.md)。本项目不附带第三方模组。
+
+## 0.7.1 更新
+
+- Sable 最低版本降至 2.0.4。驾驶室改用飞控公开接口，按整组接口识别兼容版本。
+- 雷达亮线保持逆时针旋转，正常速度下每 6 秒一圈。42° 扇形拖尾逐渐淡出，减少对刻度的遮挡。
+- 更新驾驶室仪表、站点信号灯、双面锚旗和雷达物品图标。
+- 项目采用 [MIT 许可证](LICENSE)，安装包与源码包均附许可证。第三方依赖遵循各自的许可证。
+
+## 已测试组合
+
+| Sable | Flight Control |
+| --- | --- |
+| 2.0.6 | 0.6.2、0.7.2、0.7.3、0.7.5、0.7.7、0.8.5 |
+| 2.0.4、2.0.5 | 0.6.2 |
+
+飞控 0.8.5 另需 GeckoLib，测试使用 4.9.6。测试环境包含 Aeronautics bundled 1.3.3（已含 Simulated）和 Simurail 0.1.4。新版飞控沿用自身的螺旋桨气流逻辑。以上 8 组各通过 18 项专服测试。随后调整的客户端雷达动画已通过编译、资源和整圈轨迹检查。
 
 ## 0.7.0 更新
 
@@ -55,6 +71,6 @@ python3 tools/check_resources.py
 
 客户端开发运行可加 `-PwithXaero`，将锁定的可选地图 JAR 放入 `dependencies/optional/`。构建产物位于 `artifacts/dist/`。
 
-0.7.0 最终源码通过 **18/18 项专服 GameTest**、编译、导航/控制回归及资源检查；覆盖条件停站、途经点、泊位队列、定高扰动、控制器、保存恢复、召回和工具枪交互。作者已在实际客户端确认地图与飞行修复正常；最后加入的工具枪切换已通过自动测试，尚待玩家在实际飞艇上验收。长期压力、完整崩溃恢复和大规模性能仍需后续验证。
+替代版本下载与校验见 [matrix-lock.json](dependencies/matrix-lock.json)。单独存放这些依赖，依次运行 `python3 tools/check_matrix.py "$MATRIX_DIR"` 和 `python3 tools/test_matrix.py "$MATRIX_DIR"` 复测。
 
-`docs/` 保留历史设计记录，其中旧版本行为以本 README 和 [0.7.0 更新说明](docs/0.7.0更新说明.md) 为准。
+历史设计记录见 docs，当前行为以 [0.7.1 更新说明](docs/0.7.1更新说明.md) 为准。

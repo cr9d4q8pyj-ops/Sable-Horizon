@@ -257,7 +257,7 @@ public final class FlightCockpit extends FlightControlComputerBlockEntity implem
             try { engine.release(); }
             catch (RuntimeException failure) { SableHorizon.LOG.warn("Engine release failed at {}", engine.entity.getBlockPos(), failure); }
         }
-        claimed.clear(); linkedThrusters.clear(); linkedControllerEntries.clear();
+        claimed.clear(); linkedThrusters.clear(); clearControllers();
         working = false;
         requestedForce = new double[3]; requestedTorque = new double[3];
         state = "WAITING";
@@ -355,7 +355,7 @@ public final class FlightCockpit extends FlightControlComputerBlockEntity implem
         super.read(tag, registries, client);
         tuning.load(tag);
         if (client) { clientTelemetry = CockpitTelemetry.read(tag); return; }
-        working = false; linkedThrusters.clear(); linkedControllerEntries.clear();
+        working = false; linkedThrusters.clear(); clearControllers();
         state = "WAITING"; scanned = Long.MIN_VALUE;
         pilotSession=null;holding=false;navigation=null;claimed.clear();restoreStandby=false;holdTarget=null;holdOrientation=null;
         if (tag.contains("Standby", net.minecraft.nbt.Tag.TAG_COMPOUND)) {

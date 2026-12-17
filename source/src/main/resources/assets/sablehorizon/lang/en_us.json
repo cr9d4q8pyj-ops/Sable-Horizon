@@ -10,7 +10,7 @@
   "sablehorizon.goggles.busy": "Owned by other controllers: %s",
   "sablehorizon.goggles.wrench_remove": "Sneak + right-click with wrench: dismantle",
   "sablehorizon.goggles.navigation_pending": "Navigation features are not implemented yet",
-  "sablehorizon.goggles.flight_unavailable": "Control unavailable: requires verified Flight Control 0.6.2",
+  "sablehorizon.goggles.flight_unavailable": "Control unavailable: requires compatible Flight Control (see log)",
   "sablehorizon.cockpit.state.WAITING": "Waiting for pilot or navigation instructions",
   "sablehorizon.cockpit.state.CONTROLLED": "Controlling engines",
   "sablehorizon.cockpit.state.NOT_ASSEMBLED": "Not assembled into a physical structure",

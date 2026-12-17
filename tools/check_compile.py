@@ -28,6 +28,8 @@ for original in (root / "dependencies").rglob("*.jar"):
 
 cached = stage / "gradle-isolated/caches/modules-2/files-2.1"
 if not cached.exists():
+    cached = Path.home()/".gradle/caches/modules-2/files-2.1"
+if not cached.exists():
     raise SystemExit("No seeded compile dependencies; prepare the normal development environment first.")
 api_dir=check/("api-"+neo_version)
 api_dir.mkdir(parents=True,exist_ok=True)

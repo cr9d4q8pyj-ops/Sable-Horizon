@@ -10,7 +10,7 @@
   "sablehorizon.goggles.busy": "其他控制器占用：%s",
   "sablehorizon.goggles.wrench_remove": "扳手 + 蹲下右键：拆除回收",
   "sablehorizon.goggles.navigation_pending": "导航相关功能尚未接入",
-  "sablehorizon.goggles.flight_unavailable": "控制不可用：需要已验证的飞控学 0.6.2",
+  "sablehorizon.goggles.flight_unavailable": "控制不可用：请安装兼容的飞控学版本（详见日志）",
   "sablehorizon.cockpit.state.WAITING": "等待操纵或导航指令",
   "sablehorizon.cockpit.state.CONTROLLED": "正在控制引擎",
   "sablehorizon.cockpit.state.NOT_ASSEMBLED": "尚未装配为物理结构",

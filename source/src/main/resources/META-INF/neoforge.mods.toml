@@ -1,12 +1,12 @@
 modLoader="javafml"
 loaderVersion="[4,)"
-license="All Rights Reserved"
+license="MIT"
 [[mods]]
 modId="sablehorizon"
 version="${mod_version}"
 displayName="Sable Horizon"
 logoFile="sablehorizon-icon.png"
-description='''Experimental schedule-bound SubLevel retention, cyclic vehicle navigation and radar without overworld chunk tickets. Flight Control 0.6.2 is needed for cockpit navigation.'''
+description='''Experimental schedule-bound SubLevel retention, cyclic vehicle navigation and radar without overworld chunk tickets. A compatible Flight Control build is needed for cockpit navigation.'''
 [[mixins]]
 config="sablehorizon.mixins.json"
 [[dependencies.sablehorizon]]
@@ -22,7 +22,7 @@ side="BOTH"
 [[dependencies.sablehorizon]]
 modId="sable"
 type="required"
-versionRange="[2.0.6,2.1)"
+versionRange="[2.0.4,2.1)"
 ordering="AFTER"
 side="BOTH"
 [[dependencies.sablehorizon]]

@@ -56,7 +56,7 @@ public final class CockpitContent {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<MachineInfoBlockEntity>> INFO_ENTITY = TYPES.register("machine_info",
             () -> BlockEntityType.Builder.of(MachineInfoBlockEntity::new, RADAR.get(), STATION.get()).build(null));
     private static Boolean available;
-    public static boolean flightAvailable() {
+    public static synchronized boolean flightAvailable() {
         if (available != null) return available;
         available = false;
         if (!ModList.get().isLoaded("create_flight_control")) return false;
@@ -64,13 +64,20 @@ public final class CockpitContent {
             var properties = new java.util.Properties();
             if (manifest == null) throw new IllegalStateException("missing Flight Control ABI manifest");
             properties.load(manifest);
-            for (var name : properties.stringPropertyNames()) {
+            // Match a complete API set. Mixing individually accepted classes can break linkage.
+            var profile = MessageDigest.getInstance("SHA-256");
+            var digest = MessageDigest.getInstance("SHA-256");
+            for (var name : properties.getProperty("classes", "").split(",")) {
+                if (!name.startsWith("ace/flight/")) throw new IllegalStateException("invalid flight manifest");
                 try (InputStream input = MixinService.getService().getResourceAsStream(name)) {
-                    if (input == null || !properties.getProperty(name).equals(HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(input.readAllBytes())))) {
-                        throw new IllegalStateException("unsupported Flight Control API: " + name);
-                    }
+                    if (input == null) throw new IllegalStateException("missing " + name);
+                    profile.update(digest.digest(input.readAllBytes()));
                 }
             }
+            String signature = HexFormat.of().formatHex(profile.digest());
+            String version = properties.getProperty(signature);
+            if (version == null) throw new IllegalStateException("unknown Flight Control API " + signature);
+            SableHorizon.LOG.info("Cockpit matched Flight Control {} API", version);
             available = true;
         } catch (Exception failure) { SableHorizon.LOG.warn("Cockpit control disabled: {}", failure.getMessage()); }
         return available;
