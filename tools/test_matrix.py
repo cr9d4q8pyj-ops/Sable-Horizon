@@ -27,7 +27,7 @@ for version in ('0.6.2','0.7.2','0.7.3','0.7.5','0.7.7','0.8.5','2.0.4','2.0.5')
     output = log.read_text()
     for marker in ('All 18 required tests passed','BUILD SUCCESSFUL',f'Sable {sable} (sable)',
                    f'Flight Control {flight} (create_flight_control)',f'Cockpit matched Flight Control {flight} API',
-                   'Sable Horizon 0.7.1 (sablehorizon)'):
+                   'Sable Horizon 0.8.0 (sablehorizon)'):
         if marker not in output:
             raise SystemExit(f'{log}: missing {marker}')
     if gecko != '—' and f'{gecko} (geckolib)' not in output:

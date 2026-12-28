@@ -1,7 +1,22 @@
 package com.vicoleagues.sablehorizon.cockpit;
 
+import java.util.Map;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import com.vicoleagues.sablehorizon.navigation.NavigationAccess;
+
 /** Server commands and later navigation inputs share this entry point. */
 public interface CockpitControl {
+    default boolean isEngine(BlockEntity entity) { return entity instanceof NativeEngine; }
+    default BlockEntity engineAt(ServerLevel level, BlockPos pos) {
+        var entity = NavigationAccess.entity(level, pos);
+        return isEngine(entity) ? entity : null;
+    }
+    /** Called on the server thread with an already validated, same-ship selection. */
+    default void applyEngineGroup(Map<BlockEntity, Boolean> changes) {
+        changes.forEach(EngineControlState::enabled);
+    }
     CockpitTuning tuning();
     default CockpitTelemetry telemetry() { return CockpitTelemetry.INITIAL; }
     void cockpitTick();

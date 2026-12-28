@@ -28,8 +28,10 @@ final class NavigationFlightTest {
     static void run(GameTestHelper helper,boolean marker) {
         var level=helper.getLevel();var container=SubLevelContainer.getContainer(level);
         var stations=new ArrayList<NavigationData.Station>();
+        int cz=(marker?35000:34000)>>4;
+        for(int x=1436;x<=1439;x++)for(int z=cz-1;z<=cz+1;z++)level.getChunk(x,z);
         for(int i=0;i<2;i++) {
-            BlockPos pos=new BlockPos(23000+i*12,120,34000);
+            BlockPos pos=new BlockPos(23000+i*12,120,marker?35000:34000);
             level.setBlockAndUpdate(pos,CockpitContent.STATION.get().defaultBlockState());
             var info=(MachineInfoBlockEntity)level.getBlockEntity(pos);info.rename("Navigation test "+i);stations.add(info.station());
         }
@@ -45,14 +47,23 @@ final class NavigationFlightTest {
         var cab=NavigationService.cockpit(sub);
         var route=new NavigationRoute(List.of(new NavigationRoute.Stop(stations.get(0).id(),40),new NavigationRoute.Stop(stations.get(1).id(),40)),146);
         helper.runAtTickTime(5,()->{
+            try {
             var offset=NavigationService.cockpitPosition(sub,cab).sub(sub.logicalPose().position());
-            RigidBodyHandle.of(sub).teleport(stations.getFirst().target().sub(offset),sub.logicalPose().orientation());
+            // Start level and at rest, independent of collisions in the random assembly enclosure.
+            sub.logicalPose().orientation().transformInverse(offset);
+            var handle=RigidBodyHandle.of(sub);
+            handle.teleport(stations.getFirst().target().sub(offset),new org.joml.Quaterniond());
+            handle.addLinearAndAngularVelocity(handle.getLinearVelocity(new org.joml.Vector3d()).negate(),
+                    handle.getAngularVelocity(new org.joml.Vector3d()).negate());
             container.physicsSystem().updatePose(sub);sub.updateLastPose();
             helper.assertTrue(NavigationService.cockpitPosition(sub,cab).distance(stations.getFirst().target())<0.001,"cockpit coordinate transform disagrees with setup pose");
             NavigationService.bind(level,sub,new UUID(0,0),UUID.randomUUID(),route);
+            }catch(RuntimeException e){SableHorizon.LOG.error("navigation setup",e);throw e;}
         });
         var visits=new ArrayList<UUID>();
+        var cruiseChecked=new boolean[2];
         helper.onEachTick(()->{
+            try {
             if(helper.getTick()<20)return;
             var binding=NavigationData.get(level).bindings.get(sub.getUniqueId());
             helper.assertTrue(binding!=null&&binding.fault.isEmpty(),"navigation fault: "+(binding==null?"binding missing":binding.fault));
@@ -70,15 +81,25 @@ final class NavigationFlightTest {
             }
             helper.assertTrue(container.collectForceLoadedSubLevels().isEmpty(),"navigation created a loading ticket");
             for(var station:stations)helper.assertTrue(level.getChunkSource().getChunkNow(station.pos().getX()>>4,station.pos().getZ()>>4)==null,"station chunk was loaded by navigation");
+            if(marker&&!visits.isEmpty()&&binding.flight.phase()==com.vicoleagues.sablehorizon.navigation.FlightLeg.Phase.CRUISING){
+                var previous=NavigationData.get(level).stations.get(visits.getLast()).target();
+                var desired=stations.get(binding.next).target().sub(previous);
+                desired.y=0;
+                if(desired.lengthSquared()>1){
+                    var front=sub.logicalPose().orientation().transform(new org.joml.Vector3d(0,0,-1));
+                    helper.assertTrue(front.dot(desired.normalize())>.98,"wrong cruise heading: "+front);
+                    cruiseChecked[binding.next]=true;
+                }
+            }
             if(binding.status.equals("AT_STATION")) {
                 UUID station=binding.route.stops().get(binding.next).station();
                 if(point.distance(NavigationData.get(level).stations.get(station).target())<=NavigationService.POSITION_TOLERANCE
                         &&(visits.isEmpty()||!visits.getLast().equals(station))) {
-                    if(marker&&!visits.isEmpty()){
-                        var previous=NavigationData.get(level).stations.get(visits.getLast()).target();
-                        var desired=NavigationData.get(level).stations.get(station).target().sub(previous);desired.y=0;desired.normalize();
+                    if(marker){
+                        var desired=stations.get(binding.next).settings().heading();
                         var forward=sub.logicalPose().orientation().transform(new org.joml.Vector3d(0,0,-1));
-                        helper.assertTrue(forward.dot(desired)>0.98,"arrow did not face destination: "+forward+" vs "+desired);
+                        helper.assertTrue(forward.dot(desired)>0.98,"wrong station heading: "+forward);
+                        if(!visits.isEmpty())helper.assertTrue(cruiseChecked[binding.next],"missing cruise heading check");
                     }
                     visits.add(station);SableHorizon.LOG.info("NAVIGATION_TEST marker={} visit={} station={} error={}",marker,visits.size(),station,binding.error);
                 }
@@ -87,6 +108,7 @@ final class NavigationFlightTest {
                     NavigationService.unbind(level,sub.getUniqueId());helper.succeed();
                 }
             }
+            }catch(RuntimeException e){SableHorizon.LOG.error("navigation tick "+helper.getTick(),e);throw e;}
         });
     }
 }

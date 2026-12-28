@@ -24,6 +24,12 @@ public final class CockpitContent {
     private static final DeferredRegister<Item> ITEMS = DeferredRegister.create(Registries.ITEM, SableHorizon.ID);
     private static final DeferredRegister<BlockEntityType<?>> TYPES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, SableHorizon.ID);
     private static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, SableHorizon.ID);
+    public static final DeferredHolder<Block, ShaftThruster> THRUSTER = BLOCKS.register("shaft_thruster",
+            () -> new ShaftThruster(BlockBehaviour.Properties.of().strength(3.5f).requiresCorrectToolForDrops().noOcclusion()));
+    public static final DeferredHolder<Item, BlockItem> THRUSTER_ITEM = ITEMS.register("shaft_thruster",
+            () -> new BlockItem(THRUSTER.get(), new Item.Properties()));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ShaftThruster.Motor>> THRUSTER_ENTITY =
+            TYPES.register("shaft_thruster", () -> BlockEntityType.Builder.<ShaftThruster.Motor>of((pos,state) -> flightAvailable() && supportsLimitedAllocation() ? FlightAdapter.motor(pos,state) : new ShaftThruster.Motor(pos,state), THRUSTER.get()).build(null));
     public static final DeferredHolder<Block, CockpitBlock> CAB = BLOCKS.register("blaze_cockpit", () -> new CockpitBlock(BlockBehaviour.Properties.of().strength(3.5f).requiresCorrectToolForDrops().noOcclusion()));
     public static final DeferredHolder<Item, BlockItem> CAB_ITEM = ITEMS.register("blaze_cockpit", () -> new BlockItem(CAB.get(), new Item.Properties()));
     public static final DeferredHolder<Block, Block> RADAR = BLOCKS.register("radar_scanner", () -> new InformationalBlock(BlockBehaviour.Properties.of().strength(2.5f).requiresCorrectToolForDrops().noOcclusion()));
@@ -40,26 +46,29 @@ public final class CockpitContent {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.vicoleagues.sablehorizon.control.PilotBlockEntity>> PILOT_ENTITY =
             TYPES.register("vehicle_controller", () -> BlockEntityType.Builder.of(
                     com.vicoleagues.sablehorizon.control.PilotBlockEntity::new, PILOT.get()).build(null));
+    public static final DeferredHolder<Item, EngineLinker> LINKER = ITEMS.register("engine_linker", EngineLinker::new);
     public static final DeferredHolder<Item, Item> SCHEDULE = ITEMS.register("navigation_schedule", () -> new com.vicoleagues.sablehorizon.navigation.NavigationScheduleItem(new Item.Properties().stacksTo(1)));
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> TAB = TABS.register("main", () -> CreativeModeTab.builder()
             .title(Component.translatable("itemGroup.sablehorizon"))
             .icon(() -> CAB_ITEM.get().getDefaultInstance())
             .displayItems((parameters, output) -> {
-                output.accept(CAB_ITEM.get()); output.accept(RADAR_ITEM.get());
+                output.accept(CAB_ITEM.get()); output.accept(THRUSTER_ITEM.get()); output.accept(RADAR_ITEM.get());
                 output.accept(STATION_ITEM.get()); output.accept(SCHEDULE.get());
-                output.accept(LOOK_ITEM.get()); output.accept(PILOT_ITEM.get());
+                output.accept(LOOK_ITEM.get()); output.accept(PILOT_ITEM.get()); output.accept(LINKER.get());
             }).build());
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<BlockEntity>> CAB_ENTITY = TYPES.register("blaze_cockpit",
             () -> BlockEntityType.Builder.<BlockEntity>of((pos, state) -> flightAvailable()
-                    ? new com.vicoleagues.sablehorizon.compat.flight.FlightCockpit(pos, state)
-                    : new InactiveCockpit(pos, state), CAB.get()).build(null));
+                    ? FlightAdapter.create(pos, state)
+                    : new com.vicoleagues.sablehorizon.compat.flight.NativeCockpit(pos, state), CAB.get()).build(null));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<MachineInfoBlockEntity>> INFO_ENTITY = TYPES.register("machine_info",
             () -> BlockEntityType.Builder.of(MachineInfoBlockEntity::new, RADAR.get(), STATION.get()).build(null));
     private static Boolean available;
+    private static boolean allocationProfile;
+    public static boolean supportsLimitedAllocation() { return allocationProfile; }
     public static synchronized boolean flightAvailable() {
         if (available != null) return available;
         available = false;
-        if (!ModList.get().isLoaded("create_flight_control")) return false;
+        if (!FlightAdapter.INCLUDED || !ModList.get().isLoaded("create_flight_control")) return false;
         try (InputStream manifest = MixinService.getService().getResourceAsStream("sablehorizon-flight-abi.properties")) {
             var properties = new java.util.Properties();
             if (manifest == null) throw new IllegalStateException("missing Flight Control ABI manifest");
@@ -78,8 +87,9 @@ public final class CockpitContent {
             String version = properties.getProperty(signature);
             if (version == null) throw new IllegalStateException("unknown Flight Control API " + signature);
             SableHorizon.LOG.info("Cockpit matched Flight Control {} API", version);
+            allocationProfile = "0.6.2".equals(version);
             available = true;
-        } catch (Exception failure) { SableHorizon.LOG.warn("Cockpit control disabled: {}", failure.getMessage()); }
+        } catch (Exception failure) { SableHorizon.LOG.warn("Using native cockpit: {}", failure.getMessage()); }
         return available;
     }
     public static void register(IEventBus bus) { BLOCKS.register(bus); ITEMS.register(bus); TYPES.register(bus); TABS.register(bus); }

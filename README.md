@@ -1,14 +1,18 @@
 # Sable Horizon
 
-当前版本 **0.7.1**，适用于 Minecraft 1.21.1 / NeoForge。为 Sable 物理飞艇提供循环航班、站点与泊位管理、手动操纵，以及可选的 Xaero 世界地图联动。
+当前版本 **0.8.0**，适用于 Minecraft 1.21.1 / NeoForge。为 Sable 物理飞艇提供循环航班、站点与泊位管理、手动操纵，以及可选的 Xaero 世界地图联动。
 
 ## 安装
 
-在 [0.7.1 发布页](https://github.com/cr9d4q8pyj-ops/Sable-Horizon/releases/tag/v0.7.1) 下载 `sablehorizon-1.21.1-0.7.1.jar`，放入客户端和服务端的 `mods` 目录，替换旧 Horizon，仅保留一个版本。`-sources.jar` 和源码 ZIP 供开发使用。升级前备份存档，客户端与服务端均需更新至 0.7.1。
+在 [0.8.0 发布页](https://github.com/cr9d4q8pyj-ops/Sable-Horizon/releases/tag/v0.8.0) 下载 `sablehorizon-1.21.1-0.8.0.jar`，放入客户端和服务端的 `mods` 目录，替换旧 Horizon，仅保留一个版本。`-sources.jar` 和源码 ZIP 供开发使用。升级前备份存档，客户端与服务端均需更新至 0.8.0。
 
 已验证环境为 Java 21、NeoForge 21.1.248、Create 6.0.10、Sable 2.0.6。自动飞行和手动操纵需要兼容的 Create: Flight Control，版本搭配见下表；当前适配引擎环境为 Aeronautics bundled 1.3.3，其中包含 Simulated 1.3.3，请勿重复安装旧版独立 Simulated。Simurail 可选。Xaero's World Map 仅用于客户端地图显示，已验证版本为 NeoForge 1.21.1 / 1.47.0。
 
 依赖下载与校验信息见 [依赖说明](dependencies/README.md)。本项目不附带第三方模组。
+
+## 0.8.0 更新
+
+详见 [更新日志](CHANGELOG.md)。
 
 ## 0.7.1 更新
 
@@ -17,7 +21,7 @@
 - 更新驾驶室仪表、站点信号灯、双面锚旗和雷达物品图标。
 - 项目采用 [MIT 许可证](LICENSE)，安装包与源码包均附许可证。第三方依赖遵循各自的许可证。
 
-## 已测试组合
+## 0.7.1 已测试组合
 
 | Sable | Flight Control |
 | --- | --- |
@@ -73,4 +77,4 @@ python3 tools/check_resources.py
 
 替代版本下载与校验见 [matrix-lock.json](dependencies/matrix-lock.json)。单独存放这些依赖，依次运行 `python3 tools/check_matrix.py "$MATRIX_DIR"` 和 `python3 tools/test_matrix.py "$MATRIX_DIR"` 复测。
 
-历史设计记录见 docs，当前行为以 [0.7.1 更新说明](docs/0.7.1更新说明.md) 为准。
+历史设计记录见 `docs`，包括 [0.7.1 更新说明](docs/0.7.1更新说明.md)；0.8.0 变更见 [更新日志](CHANGELOG.md)。

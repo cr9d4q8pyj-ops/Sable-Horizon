@@ -117,7 +117,7 @@ public final class NavigationService {
         var raw=SubLevelContainer.getContainer(level).getSubLevel(vehicle);
         if(raw instanceof ServerSubLevel sub&&cockpit(sub) instanceof CockpitControl control)control.stopCockpit();
         binding.paused=paused;binding.bestError=Double.POSITIVE_INFINITY;binding.stalled=0;binding.stable=0;binding.waited=0;
-        binding.recovery.clear();binding.queueSince=Long.MAX_VALUE;
+        binding.terrain.reset();binding.recovery.clear();binding.queueSince=Long.MAX_VALUE;
         if(!paused)binding.flight.restart();data.setDirty();
     }
     public static void tick(ServerLevel level) {
@@ -214,6 +214,7 @@ public final class NavigationService {
         var station=data.stations.get(stop.station());
         boolean destinationChanged=b.destination!=null&&!b.destination.settings().equals(station.settings());
         if(destinationChanged){
+            b.terrain.reset();
             b.flight.restart();b.headingStop=-1;b.headingPhase=null;b.bestError=Double.POSITIVE_INFINITY;b.stalled=0;
             b.orientation.set(HeadingGuidance.upright(sub.logicalPose().orientation()));data.setDirty();
         }
@@ -237,16 +238,23 @@ public final class NavigationService {
         control.configureNavigationPid(control.tuning().effective(b.route.pid()));
         int cruiseHeight=b.route.cruiseHeight(b.next);
         double approachDistance=Math.hypot(point.x-station.target().x,point.z-station.target().z);
+        BerthManager.clearDeparture(data,b,station,sub);
         boolean needsBerth=!stop.waypoint()&&b.flight.phase()!=FlightLeg.Phase.CLIMBING&&b.flight.phase()!=FlightLeg.Phase.ALIGNING_DEPARTURE
-                &&(b.flight.phase()!=FlightLeg.Phase.CRUISING||approachDistance<=64&&(b.berth==null||b.berth.equals(station.id())||approachDistance<24));
+                &&(b.flight.phase()!=FlightLeg.Phase.CRUISING||approachDistance<=64&&(b.berth==null||b.berth.equals(station.id())||approachDistance<8));
         boolean wasQueued=b.queueSince!=Long.MAX_VALUE;
-        if(needsBerth&&!BerthManager.request(data,b,station,level.getGameTime())){
+        if((needsBerth||wasQueued)&&!BerthManager.request(data,b,station,level.getGameTime())){
             var holding=BerthManager.holdingPoint(data,b,station);
             b.status="WAITING_BERTH";b.error=point.distance(holding);b.stalled=0;b.bestError=Double.POSITIVE_INFINITY;
-            control.configureNavigation(Math.min(b.route.maxSpeed(b.next),8),b.route.maxAcceleration());
+            b.terrain.plan(level,b,sub.boundingBox(),point,holding,true);
+            if(b.terrain.intercept(b,control))return;
+            holding.y=Math.max(holding.y,b.terrain.cruise);
+            control.configureNavigation(Math.min(b.route.maxSpeed(b.next),Math.min(8,Math.sqrt(48*b.route.maxAcceleration()))),b.route.maxAcceleration());
             control.navigateTo(holding,HeadingGuidance.upright(sub.logicalPose().orientation()));return;
         }
         if(wasQueued&&b.queueSince==Long.MAX_VALUE){b.flight.restart();b.headingStop=-1;b.headingPhase=null;b.stalled=0;data.setDirty();}
+        b.terrain.plan(level,b,sub.boundingBox(),point,station.target(),false);
+        if(b.terrain.intercept(b,control))return;
+        cruiseHeight=b.terrain.cruise;
         boolean orientationChanged=orient(b,station,point);
         double angularError=HeadingGuidance.error(sub.logicalPose().orientation(),b.orientation);
         var step=b.flight.tick(point,observed.velocity(),observed.omega(),cruiseHeight,station.target(),stop.waitTicks(),
@@ -275,8 +283,13 @@ public final class NavigationService {
             b.headingStop=-1;b.headingPhase=null;b.destination=null;
             b.bestError=Double.POSITIVE_INFINITY;b.stalled=0;b.status="CLIMBING";data.setDirty();
         }
+        if(step.departed())b.terrain.reset();
+        if(!step.departed()&&b.terrain.park(b,control))return;
+        if(b.terrain.landing&&b.flight.phase()==FlightLeg.Phase.DESCENDING)b.status="LANDING";
+        if(!step.departed()&&b.terrain.cruise>b.route.cruiseHeight(b.next)&&b.status.equals("CLIMBING"))b.status="AVOIDING_TERRAIN";
         if(wasRecovering||step.phaseChanged()||step.departed()||orientationChanged||destinationChanged||level.getGameTime()%5==0) {
-            var target=b.flight.target(point,b.route.cruiseHeight(b.next),data.stations.get(b.route.stops().get(b.next).station()).target());
+            var target=b.flight.target(point,step.departed()?b.route.cruiseHeight(b.next):cruiseHeight,data.stations.get(b.route.stops().get(b.next).station()).target());
+            if(!step.departed()&&b.terrain.landing)target.y-=.12;
             control.navigateTo(target,b.orientation);
         }
     }

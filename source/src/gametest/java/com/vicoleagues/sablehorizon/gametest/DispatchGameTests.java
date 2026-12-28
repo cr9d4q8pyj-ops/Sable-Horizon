@@ -67,6 +67,8 @@ public final class DispatchGameTests {
         var first=binding(data,route,dim);var second=binding(data,route,dim);
         h.assertTrue(!BerthManager.request(data,first,a,10)&&!BerthManager.request(data,second,a,11),"Occupied berth admitted another flight");
         h.assertTrue(BerthManager.holdingPoint(data,first,a).distance(BerthManager.holdingPoint(data,second,a))>=63,"Queue positions overlap");
+        var secondSlot=BerthManager.holdingPoint(data,second,a);
+        h.assertTrue(BerthManager.rank(data,second)==2,"wrong initial rank");
         var restored=NavigationData.load(data.save(new CompoundTag(),h.getLevel().registryAccess()),h.getLevel().registryAccess());
         owner=restored.bindings.get(owner.vehicle);first=restored.bindings.get(first.vehicle);second=restored.bindings.get(second.vehicle);
         h.assertTrue(a.id().equals(owner.berth)&&first.queueSince<second.queueSince,"Reservation or queue order lost after reload");
@@ -75,7 +77,14 @@ public final class DispatchGameTests {
         owner.x=80;BerthManager.refresh(h.getLevel(),restored);
         h.assertTrue(owner.berth==null,"Cleared berth stayed occupied");
         h.assertTrue(!BerthManager.request(restored,second,a,12),"Newer flight jumped the queue");
-        h.assertTrue(BerthManager.request(restored,first,a,12),"Oldest waiting flight was not admitted");h.succeed();
+        h.assertTrue(BerthManager.request(restored,first,a,12),"Oldest waiting flight was not admitted");
+        h.assertTrue(BerthManager.rank(restored,second)==1&&BerthManager.holdingPoint(restored,second,a).equals(secondSlot),"moving slot after handoff");
+        var third=binding(restored,route,dim);
+        h.assertTrue(!BerthManager.request(restored,third,a,13)&&third.holdingSlot!=second.holdingSlot,"slot collision");
+        second.paused=true;BerthManager.refresh(h.getLevel(),restored);
+        h.assertTrue(BerthManager.rank(restored,third)==1&&second.queueSince==Long.MAX_VALUE,"paused head blocked queue");
+        restored.removeBinding(first.vehicle);
+        h.assertTrue(BerthManager.request(restored,third,a,14),"cancel did not release berth");h.succeed();
     }
     @GameTest(template="empty",timeoutTicks=20,batch="dispatch")
     public static void oldRoutesAndPerLegSettingsRoundTrip(GameTestHelper h){

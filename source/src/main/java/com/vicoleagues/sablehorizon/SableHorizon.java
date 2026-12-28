@@ -10,6 +10,7 @@ import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.level.LevelEvent;
+import com.vicoleagues.sablehorizon.navigation.TerrainCache;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 import org.slf4j.Logger;
@@ -35,6 +36,9 @@ public final class SableHorizon {
         NeoForge.EVENT_BUS.addListener(HorizonCommands::register);
         NeoForge.EVENT_BUS.addListener(com.vicoleagues.sablehorizon.cockpit.CockpitCommands::register);
         NeoForge.EVENT_BUS.addListener(com.vicoleagues.sablehorizon.navigation.NavigationCommands::register);
+        NeoForge.EVENT_BUS.addListener(TerrainCache::loaded);
+        NeoForge.EVENT_BUS.addListener(TerrainCache::unloaded);
+        NeoForge.EVENT_BUS.addListener(TerrainCache::dispatch);
         NeoForge.EVENT_BUS.addListener((LevelTickEvent.Post event) -> {
             if (event.getLevel() instanceof net.minecraft.server.level.ServerLevel level) {
                 if (level instanceof com.vicoleagues.sablehorizon.server.RetainedBlockEntityTicks retained) retained.horizon$tickIfIdle();
@@ -43,11 +47,11 @@ public final class SableHorizon {
             }
         });
         NeoForge.EVENT_BUS.addListener((LevelEvent.Unload event) -> {
-            RetentionManager.clear(event.getLevel());
+            RetentionManager.clear(event.getLevel());TerrainCache.clear(event.getLevel());
             com.vicoleagues.sablehorizon.navigation.NavigationService.clear(event.getLevel());
         });
         NeoForge.EVENT_BUS.addListener((ServerStoppedEvent event) -> {
-            RetentionManager.clearAll();com.vicoleagues.sablehorizon.navigation.NavigationService.clearAll();
+            RetentionManager.clearAll();TerrainCache.clearAll();com.vicoleagues.sablehorizon.navigation.NavigationService.clearAll();
         });
     }
 }

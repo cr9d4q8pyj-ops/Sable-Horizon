@@ -111,6 +111,7 @@ public final class EndReturnGameTest {
         traveler.setRespawnPosition(Level.OVERWORLD, bedPos, 0, false, false);
         var data = NavigationData.get(level);
         var stops = new ArrayList<NavigationRoute.Stop>();
+        for(int cx=499;cx<=502;cx++)for(int cz=561;cz<=563;cz++)level.getChunk(cx,cz);
         for (int dx : List.of(0, 12)) {
             var station = new NavigationData.Station(UUID.randomUUID(), Level.OVERWORLD.location().toString(),
                     new BlockPos(8000 + dx, 135, 9000), "End return " + dx);

@@ -12,6 +12,18 @@ public final class HoverGuidance {
     public record Demand(Vector3d force,Vector3d torque) {}
     private final Vector3d target=new Vector3d();
     private final NavigationPid xPid=new NavigationPid(),yPid=new NavigationPid(),zPid=new NavigationPid();
+    private final MotionGuard guardX = new MotionGuard(), guardZ = new MotionGuard();
+
+    public int blockedAxes() {
+        return (guardX.blocked() ? 1 : 0) | (guardZ.blocked() ? 2 : 0);
+    }
+
+    public void velocityCorrection(long tick, Vector3dc measured, Vector3dc physical, Vector3d out) {
+        out.set(guardX.correction(tick, measured.x(), physical.x(), maxSpeed),
+                measured.y() - physical.y(),
+                guardZ.correction(tick, measured.z(), physical.z(), maxSpeed));
+    }
+
     private final AttitudeGuidance stabilization=new AttitudeGuidance();
     private NavigationPidSettings pid=NavigationPidSettings.DEFAULT;
     private static final NavigationPidSettings.Gains HORIZONTAL_POSITION = new NavigationPidSettings.Gains(1.6, 0.4, 0);
@@ -113,6 +125,8 @@ public final class HoverGuidance {
                 if(horizontal>budget&&horizontal>0){desiredVelocity.x*=budget/horizontal;desiredVelocity.z*=budget/horizontal;}
             }else limit(desiredVelocity, maxSpeed);
         }
+        desiredVelocity.x = guardX.command(desiredVelocity.x, step);
+        desiredVelocity.z = guardZ.command(desiredVelocity.z, step);
         double dt = Math.min(step, 0.05);
         if (velocityInitialized) {
             Vector3d sample = new Vector3d(velocity).sub(previousVelocity).div(step);

@@ -6,7 +6,7 @@ modId="sablehorizon"
 version="${mod_version}"
 displayName="Sable Horizon"
 logoFile="sablehorizon-icon.png"
-description='''Experimental schedule-bound SubLevel retention, cyclic vehicle navigation and radar without overworld chunk tickets. A compatible Flight Control build is needed for cockpit navigation.'''
+description='''Pilot Sable vehicles, group engines and run scheduled routes between stations. Includes native cockpit control, radar and optional Flight Control integration.'''
 [[mixins]]
 config="sablehorizon.mixins.json"
 [[dependencies.sablehorizon]]

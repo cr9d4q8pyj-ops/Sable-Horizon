@@ -1,0 +1,41 @@
+        java.io.PrintWriter out;
+        try { out=new java.io.PrintWriter(new java.io.BufferedWriter(new java.io.FileWriter("distance.csv"))); }
+        catch(java.io.IOException e){throw new RuntimeException(e);}
+        out.println("mode,start,speed,t,x,y,z,cabX,cabZ,vx,vz,yaw,engines");
+        var handle=dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(sub);
+        var system=dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(level).physicsSystem();
+        double[] points={20480,65536,131072,262144,524000,524288,1000000,1048576,2097152,-1000000};
+        double[] speeds={.25,.5,1,2,3,4,4.9,5.1,6,8,9.9,10.1,12,16,19.9,20.1,24,32,40,60};
+        var motion=new com.vicoleagues.sablehorizon.navigation.PoseMotion();
+        h.onEachTick(()->{
+            int clock=(int)h.getTick()-10;
+            if(clock<0)return;
+            int free=points.length*speeds.length*6;
+            boolean coast=clock<free;
+            int t=coast?clock%6:(clock-free)%300;
+            int i=coast?clock/(6*speeds.length):(clock-free)/300;
+            if(i>=points.length*3){out.close();NavigationService.unbind(level,sub.getUniqueId());h.succeed();return;}
+            double d=points[i%points.length];
+            double speed=coast?speeds[clock/6%speeds.length]:0;
+            boolean auto=i>=points.length*2;
+            boolean turn=!coast&&i>=points.length;
+            if(t==0){
+                cab.stopCockpit();motion.reset();
+                handle.teleport(new Vector3d(20480,180,d),new org.joml.Quaterniond());
+                handle.addLinearAndAngularVelocity(new Vector3d(speed,0,speed).sub(handle.getLinearVelocity(new Vector3d())),
+                        handle.getAngularVelocity(new Vector3d()).negate());
+                system.updatePose(sub);sub.updateLastPose();
+            }
+            var p=sub.logicalPose().position();
+            var pos=NavigationService.cockpitPosition(sub,cab);
+            var v=handle.getLinearVelocity(new Vector3d());
+            var f=sub.logicalPose().orientation().transform(new Vector3d(0,0,1));
+            out.println((coast?"free":auto?"auto":turn?"turn":"straight")+","+d+","+speed+","+t+","+p.x()+","+p.y()+","+p.z()+","+pos.x+","+pos.z+","+v.x+","+v.z+","+Math.atan2(f.x,f.z)+","+cab.claimedCount());
+            if(auto){
+                cab.navigateTo(new Vector3d(20480,180,d+(t<40?0:200)),new org.joml.Quaterniond());
+                var sample=motion.sample(pos,sub.logicalPose().orientation(),level.getGameTime(),v,handle.getAngularVelocity(new Vector3d()));
+                cab.observeNavigationMotion(sample.velocity(),sample.omega());
+            }else if(!coast)cab.pilot(session,t<40?0:turn?65:1,Direction.SOUTH);
+        });
+    }
+}

@@ -146,4 +146,105 @@ public final class EngineControlGameTests {
             NavigationService.unbind(h.getLevel(),rig.sub.getUniqueId());h.succeed();
         });
     }
+    @GameTest(template="empty",timeoutTicks=350,batch="hybrid")
+    public static void hybrid(GameTestHelper h){
+        var level=h.getLevel();
+        level.setChunkForced(310,256,true);
+        var a=new BlockPos(4968,160,4104);
+        var parts=List.of(a,a.east(),a.east().above(),a.west(),a.above());
+        level.setBlockAndUpdate(a,CockpitContent.CAB.get().defaultBlockState());
+        level.setBlockAndUpdate(a.east(),CockpitContent.THRUSTER.get().defaultBlockState().setValue(ShaftThruster.FACING,Direction.DOWN));
+        level.setBlockAndUpdate(a.east().above(),com.simibubi.create.AllBlocks.CREATIVE_MOTOR.getDefaultState()
+                .setValue(net.minecraft.world.level.block.DirectionalBlock.FACING,Direction.DOWN));
+        level.setBlockAndUpdate(a.west(),BuiltInRegistries.BLOCK.get(ENGINE).defaultBlockState().setValue(SmartVectorThrusterBlock.FACING,Direction.DOWN));
+        level.setBlockAndUpdate(a.above(),BuiltInRegistries.BLOCK.get(ResourceLocation.parse("aeronautics:steam_vent")).defaultBlockState());
+        var sub=SubLevelAssemblyHelper.assembleBlocks(level,a,parts,new BoundingBox3i(4967,160,4104,4970,162,4105));
+        var local=sub.getPlot().getCenterBlock();
+        var cab=(FlightCockpit)level.getBlockEntity(local);
+        var shaft=(IFCCThruster)level.getBlockEntity(local.east());
+        var motor=(com.simibubi.create.content.kinetics.motor.CreativeMotorBlockEntity)level.getBlockEntity(local.east().above());
+        var vent=(IFCCThruster)level.getBlockEntity(local.above());
+        var handle=dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(sub);
+        double[] start={0};
+        h.onEachTick(()->{
+            int t=(int)h.getTick()-5;
+            if(t<0)return;
+            if(t==0){
+                motor.generatedSpeed.setValue(256);
+                handle.teleport(new Vector3d(4968,180,4104),new org.joml.Quaterniond());
+                handle.addLinearAndAngularVelocity(handle.getLinearVelocity(new Vector3d()).negate(),handle.getAngularVelocity(new Vector3d()).negate());
+                dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(level).physicsSystem().updatePose(sub);sub.updateLastPose();
+                var pt=NavigationService.cockpitPosition(sub,cab);
+                start[0]=pt.y;
+                cab.holdPosition(pt,new org.joml.Quaterniond());
+            }
+            double y=NavigationService.cockpitPosition(sub,cab).y;
+            double applied=shaft.getFCCDebugAppliedForceMagnitude();
+            var result=cab.getLastResult();
+            if(t%10==0)com.vicoleagues.sablehorizon.SableHorizon.LOG.info("HYBRID t={} y={} jet={} mass={} total={} count={} vent={}",t,y,applied,
+                    sub.getMassTracker().getMass(),result==null?0:result.actualForceMag(),cab.claimedCount(),vent.isFCCLinked());
+            if(t==100){
+                h.assertTrue(shaft.getFCCMaxThrust()==256,"incorrect shaft capacity");
+                h.assertTrue(cab.claimedCount()==3 && vent.isFCCLinked() && applied>1 && applied<result.actualForceMag()-1 && Math.abs(y-start[0])<.5,"mixed hover failed");
+                motor.generatedSpeed.setValue(0);
+            }
+            if(t==104){
+                h.assertTrue(applied==0,"unpowered shaft still contributing");
+                motor.generatedSpeed.setValue(256);
+            }
+            if(t==160){
+                h.assertTrue(vent.isFCCLinked(),"vent lost before removal");
+                level.removeBlock(local.above(),false);
+            }
+            if(t==180)h.assertTrue(cab.working && cab.claimedCount()==2 && applied>1,"lost surviving mixed engines");
+            if(t==260){
+                h.assertTrue(applied>1 && Math.abs(y-start[0])<.5,"mixed recovery failed");
+                cab.stopCockpit();
+                h.assertTrue(!shaft.isFCCLinked()&&shaft.getFCCDebugAppliedForceMagnitude()==0,"link retained");
+                level.setChunkForced(310,256,false);
+                h.succeed();
+            }
+        });
+    }
+
+    @GameTest(template="empty",timeoutTicks=120,batch="engine_linker")
+    public static void orbitLinkerBatchAndForeignLock(GameTestHelper h){
+        var rig=rig(h,false);
+        var c=rig.cab.getBlockPos();
+        var p=rig.player;
+        p.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(CockpitContent.LINKER.get()));
+        h.runAtTickTime(20,()->{
+            near(p,rig.sub,c);
+            var stranger=player(h);
+            stranger.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(CockpitContent.LINKER.get()));
+            near(stranger,rig.sub,c);
+            click(stranger,c.west());
+            h.assertTrue(!EngineLinker.preview(stranger.getMainHandItem()).contains("Token"),"non-owner selection");
+            p.setShiftKeyDown(true);
+            click(p,c.west());
+            click(p,c.east());
+            p.setShiftKeyDown(false);
+            h.assertTrue(rig.cab.claimedCount()==6,"draft modified links");
+            click(p,c);
+            h.assertTrue(rig.cab.claimedCount()==2,"box did not reduce FC claims");
+            var north=(SmartVectorThrusterBlockEntity)NavigationAccess.entity(h.getLevel(),c.north());
+            var south=(SmartVectorThrusterBlockEntity)NavigationAccess.entity(h.getLevel(),c.south());
+            var foreign=c.above(9);
+            north.setLinkedComputer(c.north(),foreign);
+            p.getMainHandItem().use(h.getLevel(),p,InteractionHand.MAIN_HAND);
+            click(p,c.south());
+            click(p,c.north());
+            click(p,c);
+            h.assertTrue(foreign.equals(north.getLinkedComputerPos())&&!EngineControlState.enabled(south)
+                    &&rig.cab.claimedCount()==2,"foreign link stolen or batch partially applied");
+            north.clearLinkedComputer();
+            click(p,c);
+            h.assertTrue(rig.cab.claimedCount()==4,"retry did not claim both engines");
+        });
+        h.runAtTickTime(65,()->{
+            h.assertTrue(rig.cab.claimedCount()==4,"periodic scan undid batch");
+            NavigationService.unbind(h.getLevel(),rig.sub.getUniqueId());
+            h.succeed();
+        });
+    }
 }

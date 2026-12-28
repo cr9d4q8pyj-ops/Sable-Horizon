@@ -197,7 +197,7 @@ public final class NavigationMenu extends AbstractContainerMenu {
         var allRows=new ArrayList<CompoundTag>();
         for(var b:List.copyOf(data.bindings.values())) {
             var row=new CompoundTag();row.putString("Vehicle",b.vehicle.toString());row.putString("Name",b.vehicleName);row.putString("Dimension",b.dimension);
-            row.putString("State",b.status);row.putString("Fault",b.fault.length()>128?b.fault.substring(0,128):b.fault);
+            row.putString("State",b.status);if(b.queueSince!=Long.MAX_VALUE)row.putInt("QueueRank",BerthManager.rank(data,b));row.putString("Fault",b.fault.length()>128?b.fault.substring(0,128):b.fault);
             row.putDouble("X",b.x);row.putDouble("Y",b.y);row.putDouble("Z",b.z);row.putDouble("Error",b.error);
             row.putInt("CruiseY",b.route.cruiseHeight(b.next));
             row.putDouble("MaxSpeed",b.route.maxSpeed(b.next));row.putDouble("MaxAcceleration",b.route.maxAcceleration());

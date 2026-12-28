@@ -6,6 +6,7 @@ import org.joml.Vector3dc;
 
 /** Concurrent world-frame tilt and yaw control with continuous maneuver authority. */
 public final class AttitudeGuidance {
+    public static final double YAW_RESPONSE = 3;
     public static final double MAX_YAW_RATE=Math.toRadians(30),MAX_TILT_RATE=Math.toRadians(45);
     public static final double MAX_YAW_ACCELERATION=0.7,MAX_TILT_ACCELERATION=1.5;
     private final NavigationPid tiltX=new NavigationPid(),tiltY=new NavigationPid(),tiltZ=new NavigationPid(),heading=new NavigationPid();
@@ -57,7 +58,7 @@ public final class AttitudeGuidance {
         double yawRequest=heading.update(yawError,yawRate,step,pid.heading(),MAX_YAW_RATE,0.35,
                 Math.abs(yawError)<Math.toRadians(30)&&turnAuthority>0.99);
         double desiredYawRate=Math.clamp(yawRequest,-MAX_YAW_RATE,MAX_YAW_RATE)*turnAuthority;
-        double yawAcceleration=Math.clamp((desiredYawRate-yawRate)*3,-MAX_YAW_ACCELERATION,MAX_YAW_ACCELERATION);
+        double yawAcceleration=Math.clamp((desiredYawRate-yawRate)*YAW_RESPONSE,-MAX_YAW_ACCELERATION,MAX_YAW_ACCELERATION);
         var angularAcceleration=tiltAcceleration.fma(yawAcceleration,goalUp);
         double headingAuthority = 1 - smoothStep(Math.abs(yawError), Math.toRadians(15), Math.toRadians(100));
         return new Control(angularAcceleration,Math.min(levelAuthority,headingAuthority),tilt,yawError);

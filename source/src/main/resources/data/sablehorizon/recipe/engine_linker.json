@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [" BB", "AEC", "  S"],
+  "key": {
+    "B": {"item": "create:brass_sheet"},
+    "A": {"item": "minecraft:amethyst_shard"},
+    "E": {"item": "create:electron_tube"},
+    "C": {"item": "minecraft:copper_ingot"},
+    "S": {"item": "create:shaft"}
+  },
+  "result": {"id": "sablehorizon:engine_linker", "count": 1}
+}

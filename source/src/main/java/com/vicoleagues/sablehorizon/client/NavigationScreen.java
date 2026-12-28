@@ -1,6 +1,8 @@
 package com.vicoleagues.sablehorizon.client;
 
 import com.vicoleagues.sablehorizon.SableHorizon;
+import com.vicoleagues.sablehorizon.client.ponder.HorizonPonderPlugin;
+import net.createmod.ponder.foundation.PonderIndex;
 import com.vicoleagues.sablehorizon.navigation.NavigationMenu;
 import com.vicoleagues.sablehorizon.navigation.NavigationMenus;
 import com.vicoleagues.sablehorizon.navigation.NavigationNetwork;
@@ -311,7 +313,7 @@ public final class NavigationScreen extends AbstractContainerScreen<NavigationMe
             int y=55+i*height;var row=rows.getCompound(i);
             graphics.fill(leftPos+10,topPos+y,leftPos+imageWidth-10,topPos+y+height-1,i%2==0?0xff303d43:0xff2a353b);
             String uuid=row.getString("Vehicle");
-            String[] cells={row.getString("Name").isBlank()?uuid.substring(0,Math.min(8,uuid.length())):row.getString("Name"),Component.translatable("sablehorizon.navigation.state."+row.getString("State")).getString(),
+            String[] cells={row.getString("Name").isBlank()?uuid.substring(0,Math.min(8,uuid.length())):row.getString("Name"),row.getInt("QueueRank")>0?Component.translatable("sablehorizon.berth.rank",row.getInt("QueueRank")).getString():Component.translatable("sablehorizon.navigation.state."+row.getString("State")).getString(),
                     String.format(Locale.ROOT,"%.1f, %.1f, %.1f",row.getDouble("X"),row.getDouble("Y"),row.getDouble("Z")),row.getString("Next"),String.format(Locale.ROOT,"%.2f",row.getDouble("Error"))};
             for(int c=0;c<cells.length;c++)text(graphics,cells[c],12+(int)(usable*offsets[c]),y+4,(int)(usable*(c==4?.13:offsets[c+1]-offsets[c]))-3,row.getString("Fault").isEmpty()?0xffeeeeee:0xffff9b8a);
             text(graphics,row.getString("Dimension"),12,y+height-10,(int)(usable*.21)-4,0xff8fa3ad);
@@ -357,10 +359,15 @@ public final class NavigationScreen extends AbstractContainerScreen<NavigationMe
     }
     @EventBusSubscriber(modid=SableHorizon.ID,bus=EventBusSubscriber.Bus.MOD,value=Dist.CLIENT)
     public static final class Registration {
-        @SubscribeEvent public static void setup(net.neoforged.fml.event.lifecycle.FMLClientSetupEvent event){event.enqueueWork(AirshipMapOverlay::validateXaero);}
+        @SubscribeEvent public static void setup(net.neoforged.fml.event.lifecycle.FMLClientSetupEvent event){
+            event.enqueueWork(AirshipMapOverlay::validateXaero);
+            event.enqueueWork(LinkerDisplay::register);
+            event.enqueueWork(() -> PonderIndex.addPlugin(new HorizonPonderPlugin()));
+        }
         @SubscribeEvent public static void models(net.neoforged.neoforge.client.event.ModelEvent.RegisterAdditional event){HorizonVisualModels.register(event);}
         @SubscribeEvent public static void register(RegisterMenuScreensEvent event) { event.register(NavigationMenus.MENU.get(),NavigationScreen::new); event.register(NavigationMenus.PILOT.get(),PilotScreen::new); }
         @SubscribeEvent public static void renderers(net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers event) {
+            event.registerBlockEntityRenderer(com.vicoleagues.sablehorizon.cockpit.CockpitContent.THRUSTER_ENTITY.get(),ThrusterRenderer::new);
             event.registerBlockEntityRenderer(com.vicoleagues.sablehorizon.cockpit.CockpitContent.CAB_ENTITY.get(),CockpitRenderer::new);
             event.registerBlockEntityRenderer(com.vicoleagues.sablehorizon.cockpit.CockpitContent.INFO_ENTITY.get(),MachineInfoRenderer::new);
         }

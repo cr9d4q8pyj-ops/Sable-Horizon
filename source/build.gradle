@@ -11,7 +11,22 @@ java {
     withSourcesJar()
 }
 repositories { mavenCentral() }
-sourceSets.main.java.srcDir 'src/gametest/java'
+// NeoForge resolves all test holders before filtering their namespaces.
+def standalone = providers.gradleProperty('standalone').isPresent()
+if (standalone) {
+    if (providers.gradleProperty('withFlightControl').isPresent()) throw new GradleException('Conflicting flight profiles')
+    base.archivesName = 'sablehorizon-standalone-1.21.1'
+    sourceSets.main.java {
+        srcDir 'src/standalone/java'
+        exclude '**/FlightCockpit.java', '**/EngineControlToolGun.java', '**/PropellerAirflowMixin.java'
+        exclude { it.file.toURI().path.endsWith('/main/java/com/vicoleagues/sablehorizon/cockpit/FlightAdapter.java') }
+    }
+}
+if (standalone || providers.gradleProperty('nativeProbe').isPresent()) {
+    sourceSets.main.java.srcDir 'src/nativeprobe/java'
+} else {
+    sourceSets.main.java.srcDir 'src/gametest/java'
+}
 sourceSets.main.resources.srcDir 'src/gametest/resources'
 neoForge {
     version = neo_version
@@ -30,7 +45,9 @@ neoForge {
         gameTestServer {
             type = 'gameTestServer'
             gameDirectory = file('../runtime/gametest')
-            systemProperty 'neoforge.enabledGameTestNamespaces', providers.gradleProperty('testNamespaces').getOrElse('sablehorizon,sablehorizon_v060,sablehorizon_v061,sablehorizon_v070')
+            systemProperty 'neoforge.enabledGameTestNamespaces', providers.gradleProperty('testNamespaces').getOrElse('sablehorizon,sablehorizon_v060,sablehorizon_v061,sablehorizon_v070,sablehorizon_v080')
+            systemProperty "horizon.restartStage", providers.gradleProperty("restartStage").getOrElse("none")
+            systemProperty "horizon.fleet", providers.gradleProperty("fleet").getOrElse("10")
             jvmArgument '-Dsablehorizon.testTicks=' + providers.gradleProperty('testTicks').getOrElse('6000')
             jvmArgument '-Dsablehorizon.disableMixins=' + providers.gradleProperty('disableMixins').getOrElse('false')
             jvmArgument '-Dsablehorizon.railTests=' + providers.gradleProperty('railTests').getOrElse('true')
@@ -39,21 +56,27 @@ neoForge {
     }
     mods { sablehorizon { sourceSet sourceSets.main } }
 }
+def withAero = providers.gradleProperty('withAero').isPresent()
+if (withAero) {
+    if (providers.gradleProperty('withFlightControl').isPresent()) throw new GradleException("Use separate test profiles")
+    sourceSets.main.java.srcDir 'src/aeroprobe/java'
+}
 dependencies {
+    if (withAero) runtimeOnly files('../dependencies/mods/create-aeronautics-bundled-1.21.1-1.3.3.jar')
     if (providers.gradleProperty('withXaero').isPresent()) runtimeOnly fileTree('../dependencies/optional') { include '*.jar' }
     implementation files(providers.gradleProperty('sableJar').getOrElse('../dependencies/mods/sable-neoforge-1.21.1-2.0.6.jar'))
     implementation files('../dependencies/mods/create-1.21.1-6.0.10.jar')
     compileOnly fileTree('../dependencies/compile') { include '*.jar' }
     compileOnly files('../dependencies/mods/simurail-0.1.4+mc1.21.1.jar')
     def flightJar = providers.gradleProperty('flightJar').getOrElse('../dependencies/mods/create_flight_control-neoforge-0.6.2.jar')
-    compileOnly files(flightJar)
+    if (!standalone) compileOnly files(flightJar)
     if (providers.gradleProperty('geckoJar').isPresent()) implementation files(providers.gradleProperty('geckoJar').get())
     if (providers.gradleProperty('withFlightControl').isPresent()) {
         runtimeOnly files(flightJar, '../dependencies/mods/create-aeronautics-bundled-1.21.1-1.3.3.jar')
     }
     if (!providers.gradleProperty('withoutRails').isPresent()) {
         runtimeOnly files('../dependencies/mods/simurail-0.1.4+mc1.21.1.jar')
-        if (!providers.gradleProperty('withFlightControl').isPresent()) {
+        if (!withAero && !providers.gradleProperty('withFlightControl').isPresent()) {
             runtimeOnly files('../dependencies/mods/simulated-neoforge-1.21.1-1.3.1.jar')
         }
     }
@@ -64,6 +87,13 @@ tasks.withType(JavaCompile).configureEach {
     options.compilerArgs += ['-proc:none']
 }
 processResources {
+    inputs.property 'standalone', standalone
+    if (standalone) {
+        exclude 'sablehorizon-flight-abi.properties'
+        filesMatching('sablehorizon.mixins.json') {
+            filter { line -> line.contains('PropellerAirflowMixin') ? null : line.replace('"BogeyConnectionMixin",','"BogeyConnectionMixin"') }
+        }
+    }
     inputs.property 'mod_version', project.version
     filesMatching('META-INF/neoforge.mods.toml') { expand mod_version: project.version }
 }
@@ -78,4 +108,8 @@ tasks.named('jar', Jar) {
     exclude 'data/sablehorizon_v060/**'
     exclude 'data/sablehorizon_v061/**'
     exclude 'data/sablehorizon_v070/**'
+    exclude 'data/sablehorizon_v080/**'
+    exclude 'data/sablehorizon_native/**'
+    exclude "data/sablehorizon_restart/**"
+    exclude "data/sablehorizon_fleet/**"
 }

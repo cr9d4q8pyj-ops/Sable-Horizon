@@ -13,6 +13,7 @@ import org.spongepowered.asm.service.MixinService;
 
 /** Version-checked retention, rail and optional flight effect hooks. */
 public final class SableMixinPlugin implements IMixinConfigPlugin {
+    private boolean smallPropellers;
     private boolean flightAirflowCompatible;
     private boolean trackedRespawnCompatible;
     @Override public void onLoad(String mixinPackage) {
@@ -35,6 +36,17 @@ public final class SableMixinPlugin implements IMixinConfigPlugin {
             }
             checkSimurail();
             checkFlightAirflow();
+            try (var fc=MixinService.getService().getResourceAsStream("ace/flight/api/IFCCThruster.class")){
+                String base="dev/eriksonn/aeronautics/content/blocks/propeller/small/";
+                if(fc==null){
+                    verify(base+"BasePropellerBlockEntity.class","462f2efc71a31c42c19242e702b4ab2102c92f459ae7d2a4446861df6e6f4220");
+                    verify(base+"andesite/AndesitePropellerBlockEntity.class","cc30d5246e71790e49773cb0da38dd6a10fc5389483ae9ef9952a3e29fe06793");
+                    verify(base+"wooden/WoodenPropellerBlockEntity.class","4bbba09dd281b0da2858f901022598ba00dd050d801d33c4a54a6d8a9cd3e973");
+                    smallPropellers=true;
+                }
+            } catch(Exception unavailable){
+                MixinService.getService().getLogger("sablehorizon").debug("Small propeller adapter disabled: {}",unavailable.getMessage());
+            }
         } catch (Exception exception) {
             CompatibilityGate.available = false;
             CompatibilityGate.reason = exception.getMessage();
@@ -93,6 +105,7 @@ public final class SableMixinPlugin implements IMixinConfigPlugin {
     }
 
     @Override public boolean shouldApplyMixin(String target, String mixin) {
+        if (mixin.endsWith("SmallPropellerMixin")) return smallPropellers;
         if (mixin.endsWith("ShipRespawnMixin")) return trackedRespawnCompatible;
         if (mixin.endsWith("PropellerAirflowMixin")) return flightAirflowCompatible;
         boolean optional = mixin.endsWith("AttachableBoxMixin") || mixin.endsWith("BogeyConnectionMixin");

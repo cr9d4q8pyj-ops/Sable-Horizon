@@ -5,6 +5,7 @@
     "sablehorizon:radar_scanner",
     "sablehorizon:vehicle_station",
     "sablehorizon:look_here",
-    "sablehorizon:vehicle_controller"
+    "sablehorizon:vehicle_controller",
+    "sablehorizon:shaft_thruster"
   ]
 }

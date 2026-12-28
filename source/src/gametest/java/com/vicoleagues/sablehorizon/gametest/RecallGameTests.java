@@ -70,8 +70,14 @@ public final class RecallGameTests {
             helper.assertTrue(VehicleRecall.recall(player,rig.sub.getUniqueId(),stationId)==5,"Faulted flight did not cost five pearls");
             NavigationService.unbind(level,rig.sub.getUniqueId());RadarContacts.get(player.server).sample(level);
             helper.assertTrue(VehicleRecall.recall(player,rig.sub.getUniqueId(),stationId)==5,"Unbound vehicle did not cost five pearls");
-            var radar=NavigationMenu.snapshot(player,NavigationMenu.RADAR,BlockPos.ZERO,net.minecraft.world.InteractionHand.MAIN_HAND,0,"");
-            helper.assertTrue(radar.getList("Rows",net.minecraft.nbt.Tag.TAG_COMPOUND).stream().anyMatch(row->((net.minecraft.nbt.CompoundTag)row).getString("Vehicle").equals(rig.sub.getUniqueId().toString())),"Unbound vehicle disappeared from radar");
+            boolean visible=false;
+            for(int page=0;;page++){
+                var radar=NavigationMenu.snapshot(player,NavigationMenu.RADAR,BlockPos.ZERO,net.minecraft.world.InteractionHand.MAIN_HAND,page,"");
+                visible=radar.getList("Rows",net.minecraft.nbt.Tag.TAG_COMPOUND).stream()
+                    .anyMatch(row->((net.minecraft.nbt.CompoundTag)row).getString("Vehicle").equals(rig.sub.getUniqueId().toString()));
+                if(visible||(page+1)*NavigationMenu.PAGE_SIZE>=radar.getInt("Total"))break;
+            }
+            helper.assertTrue(visible,"Unbound vehicle disappeared from radar");
             player.getInventory().clearContent();var before=new Vector3d(rig.sub.logicalPose().position());boolean rejected=false;
             try{VehicleRecall.recall(player,rig.sub.getUniqueId(),stationId);}catch(IllegalStateException expected){rejected=true;}
             helper.assertTrue(rejected&&before.distance(rig.sub.logicalPose().position())<.001,"Insufficient pearls moved vehicle");
@@ -131,6 +137,7 @@ public final class RecallGameTests {
     @GameTest(template="empty",timeoutTicks=500,batch="cruise_altitude")
     public static void longCruiseRejectsVerticalDisturbance(GameTestHelper helper){
         var rig=rig(helper);var level=helper.getLevel();
+        for(int x=3749;x<=3762;x++)for(int z=4374;z<=4375;z++)level.getChunk(x,z);
         helper.runAtTickTime(10,()->{
             var stations=new ArrayList<UUID>();
             for(int i=0;i<2;i++){

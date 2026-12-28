@@ -1,0 +1,93 @@
+        try {
+            cab.trace=new java.io.PrintWriter(new java.io.BufferedWriter(new java.io.FileWriter("turn.csv")));
+        }catch(java.io.IOException e){throw new RuntimeException(e);}
+        cab.trace.println("scene,tick,worldTick,keys,clearance,dt,engines,x,y,z,vx,vy,vz,omegaY,yaw,goal,goalY,pitch,roll,request,allocated,forceZ,actualZ,mass");
+        var handle=dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(sub);
+        var system=dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(level).physicsSystem();
+        String[] names={"original","same","above","open","openLow","far","farLow","farX","farZ","mid","recovery","removed","restored","lift","roofOnly","roofBack","releaseBlocked","ground","takeoff","fixedBlocked","fixedClear","fixedBack","fixedRelease","fixedFloor","fixedRise"};
+        SableHorizon.LOG.info("TURN assembly={} tick={}",center,level.getGameTime());
+        h.onEachTick(new Runnable(){
+            final java.util.Map<BlockPos,net.minecraft.world.level.block.state.BlockState> barrier=new java.util.HashMap<>();
+            Vector3d start;
+            double yaw,previous;
+            public void run(){
+                int index=(int)(h.getTick()/350),t=(int)(h.getTick()%350);
+                if(index>=names.length){
+                    level.setChunkForced(1280,2048,false);cab.trace.close();NavigationService.unbind(level,sub.getUniqueId());h.succeed();return;
+                }
+                if(t<5||t>341)return;
+                String scene=names[index];
+                if(t==5){
+                    if(index==0)start=new Vector3d(sub.logicalPose().position());
+                    var point=new Vector3d(start);
+                    if(index>=2)point.y=180;
+                    if(index==3||index==4||index==10)point.set(20480,index==4||index==10?start.y:180,32768);
+                    if(index==5||index==6)point.set(-4068908.5,index==6?start.y:180,-6280190.5);
+                    if(index==7)point.x=-4068908.5;
+                    if(index==8)point.z=-6280190.5;
+                    if(index==9)point.set(1000000,180,1000000);
+                    if(index>=11)point.set(start);
+                    if(index==0){
+                        for(var bp:BlockPos.betweenClosed(center.offset(-3,-4,-3),center.offset(3,4,3))){
+                            var state=level.getBlockState(bp);
+                            if(!state.isAir())SableHorizon.LOG.info("NEAR {} {}",bp.subtract(center),state);
+                            if(state.is(net.minecraft.world.level.block.Blocks.BARRIER))barrier.put(bp.immutable(),state);
+                        }
+                    }
+                    if(index==11||index==14)barrier.forEach((bp,state)->{if(index==11||bp.getY()==center.getY())level.setBlockAndUpdate(bp,net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());});
+                    if(index==12||index==15)barrier.forEach((bp,state)->level.setBlockAndUpdate(bp,state));
+                    if(index==17||index==18){
+                        var floor=center.above(18);
+                        for(var bp:BlockPos.betweenClosed(floor.offset(-3,0,-3),floor.offset(3,0,3)))
+                            level.setBlockAndUpdate(bp,net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+                        point.y=floor.getY()+2.5;
+                    }
+                    if(index>=19){
+                        // One dedicated chunk in the disposable test world, outside the test enclosure.
+                        if(index==19)level.setChunkForced(1280,2048,true);
+                        var base=new BlockPos(20488,180,32776);
+                        point.set(base.getX()+.5,base.getY()+.5,base.getZ()+.5);
+                        for(int x=-3;x<=3;x++)for(int z=-3;z<=3;z++){
+                            if(Math.abs(x)+Math.abs(z)>1)
+                                level.setBlockAndUpdate(base.offset(x,0,z),((index==19||index==21||index==22)?
+                                    net.minecraft.world.level.block.Blocks.BARRIER:net.minecraft.world.level.block.Blocks.AIR).defaultBlockState());
+                            if(index>=23)level.setBlockAndUpdate(base.offset(x,-2,z),net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+                        }
+                    }
+                    if(index>0)handle.teleport(point,new org.joml.Quaterniond());
+                    if(index>0)handle.addLinearAndAngularVelocity(handle.getLinearVelocity(new Vector3d()).negate(),handle.getAngularVelocity(new Vector3d()).negate());
+                    system.updatePose(sub);sub.updateLastPose();
+                    yaw=previous=0;
+                }
+                if(index==22&&t==140){
+                    for(int x=-3;x<=3;x++)for(int z=-3;z<=3;z++)
+                        level.setBlockAndUpdate(new BlockPos(20488+x,180,32776+z),net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+                }
+                if(index==16&&t==140)barrier.forEach((bp,state)->level.setBlockAndUpdate(bp,net.minecraft.world.level.block.Blocks.AIR.defaultBlockState()));
+                var pos=NavigationService.cockpitPosition(sub,cab);
+                var front=sub.logicalPose().orientation().transform(new Vector3d(0,0,1));
+                double now=Math.atan2(front.x,front.z);
+                if(t>=40)yaw+=Math.toDegrees(Math.IEEEremainder(now-previous,2*Math.PI));
+                previous=now;
+                if(t==280||t==340)SableHorizon.LOG.info("TURN {} t={} yaw={} height={}",scene,t,yaw,pos.y);
+                if(t==341){cab.study=null;cab.stopCockpit();cab.trace.flush();return;}
+                int keys=t<40?0:t<280?65:1;
+                if((index==10||index==13)&&t>=100&&t<180)keys|=32;
+                if((index==16||index==22)&&t>=140)keys=0;
+                if((index==18||index==24)&&t>=100&&t<180)keys|=32;
+                double gap=Double.NaN;
+                var at=BlockPos.containing(pos.x,pos.y,pos.z);
+                if(level.getChunkSource().getChunkNow(at.getX()>>4,at.getZ()>>4)!=null){
+                    for(int j=1;j<=16&&at.getY()-j>=level.getMinBuildHeight();j++){
+                        var b=at.below(j);
+                        if(!level.getBlockState(b).getCollisionShape(level,b).isEmpty()){
+                            gap=pos.y-1.5-b.getY()-1;break;
+                        }
+                    }
+                }
+                cab.study=scene+","+t+","+level.getGameTime()+","+keys+","+gap;
+                cab.pilot(session,keys,Direction.SOUTH);
+            }
+        });
+    }
+}

@@ -9,6 +9,7 @@
     "HoldingChunkMapMixin",
     "RetainedBlockEntityTickMixin",
     "ShipRespawnMixin",
+    "SmallPropellerMixin",
     "AttachableBoxMixin",
     "BogeyConnectionMixin",
     "PropellerAirflowMixin"

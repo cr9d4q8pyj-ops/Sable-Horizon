@@ -177,8 +177,16 @@ assert look_recipe["type"]=="minecraft:crafting_shapeless"
 assert sorted(entry["item"] for entry in look_recipe["ingredients"])==["create:brass_hand","create:electron_tube","create:electron_tube"]
 assert look_recipe["result"]=={"id":"sablehorizon:look_here","count":1}
 assert parsed[resources/"data/sablehorizon/advancement/recipes/look_here.json"]["rewards"]["recipes"]==["sablehorizon:look_here"]
+shaft=parsed[recipe/"shaft_thruster.json"]
+assert shaft["type"]=="minecraft:crafting_shaped" and shaft["pattern"]==[" S ","BCB"," P "]
+assert shaft["result"]=={"id":"sablehorizon:shaft_thruster","count":1}
+assert {k:v["item"] for k,v in shaft["key"].items()}==dict(S="create:shaft",B="create:brass_sheet",C="create:andesite_casing",P="create:propeller")
+states_jet=parsed[resources/"assets/sablehorizon/blockstates/shaft_thruster.json"]["variants"]
+assert set(states_jet)=={"facing="+f for f in ("up","down","north","east","south","west")}
+assert all(v["model"]=="sablehorizon:block/shaft_thruster" for v in states_jet.values())
+assert "block.sablehorizon.shaft_thruster" in zh
 mineable=parsed[resources/"data/minecraft/tags/block/mineable/pickaxe.json"]
-assert not mineable["replace"] and set(mineable["values"])=={"sablehorizon:"+name for name in ("blaze_cockpit","radar_scanner","vehicle_station","look_here","vehicle_controller")}
+assert not mineable["replace"] and set(mineable["values"])=={"sablehorizon:"+name for name in ("blaze_cockpit","radar_scanner","vehicle_station","look_here","vehicle_controller","shaft_thruster")}
 
 metadata=tomllib.loads((resources/"META-INF/neoforge.mods.toml").read_text())
 assert metadata["license"] == "MIT"

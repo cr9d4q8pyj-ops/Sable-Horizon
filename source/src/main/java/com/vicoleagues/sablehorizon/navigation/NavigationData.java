@@ -42,6 +42,9 @@ public final class NavigationData extends SavedData {
         public boolean paused;
         public UUID berth;
         public long queueSince=Long.MAX_VALUE;
+        public int holdingSlot=-1;
+        public transient int unavailableTicks;
+        public final transient TerrainPilot terrain=new TerrainPilot();
         public double x, y, z, error;
         public transient double speed;
         public transient long sampleTick = Long.MIN_VALUE;
@@ -102,7 +105,7 @@ public final class NavigationData extends SavedData {
             t.putString("Dimension",b.dimension); t.put("Route",b.route.save()); t.putInt("Next",b.next); t.putInt("Waited",b.waited);
             t.putBoolean("Paused",b.paused);
             if(b.berth!=null)t.putUUID("Berth",b.berth);
-            if(b.queueSince!=Long.MAX_VALUE)t.putLong("QueueSince",b.queueSince);
+            if(b.queueSince!=Long.MAX_VALUE){t.putLong("QueueSince",b.queueSince);t.putInt("HoldingSlot",b.holdingSlot); }
             t.put("FlightLeg",b.flight.save());
             t.put("Recovery",b.recovery.save());
             if(b.forward!=null)t.putString("Forward",b.forward.getName());
@@ -130,7 +133,10 @@ public final class NavigationData extends SavedData {
             b.next=Math.floorMod(t.getInt("Next"),b.route.stops().size());b.waited=Math.clamp(t.getInt("Waited"),0,NavigationRoute.MAX_WAIT_TICKS);
             b.paused=t.getBoolean("Paused");
             if(t.hasUUID("Berth"))b.berth=t.getUUID("Berth");
-            if(t.contains("QueueSince"))b.queueSince=t.getLong("QueueSince");
+            if(t.contains("QueueSince")){
+                b.queueSince=t.getLong("QueueSince");
+                if(t.contains("HoldingSlot"))b.holdingSlot=Math.clamp(t.getInt("HoldingSlot"),-1,MAX_BINDINGS-1);
+            }
             if(t.contains("FlightLeg",Tag.TAG_COMPOUND))b.flight=FlightLeg.load(t.getCompound("FlightLeg"));
             b.recovery.load(t.getCompound("Recovery"));
             if(t.contains("Forward")){

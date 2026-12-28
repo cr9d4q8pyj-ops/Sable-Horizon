@@ -51,7 +51,8 @@ public final class HorizonCommands {
         source.sendSuccess(() -> Component.literal("Sable Horizon prototype: " + CompatibilityGate.reason
                 + "; 当前维度接管=" + RetentionManager.entries(source.getLevel()).size()
                 + "; rail=" + CompatibilityGate.simurailReason
-                + "; 跳过缺失地形 section=" + RetentionManager.skippedTerrainSections(source.getLevel())), false);
+                + "; 跳过缺失地形 section=" + RetentionManager.skippedTerrainSections(source.getLevel())
+                + " " + com.vicoleagues.sablehorizon.navigation.TerrainCache.of(source.getLevel()).summary()), false);
         return CompatibilityGate.available ? 1 : 0;
     }
 
