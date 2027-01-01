@@ -41,6 +41,7 @@ public final class VehicleRecall {
         int charge=player.getAbilities().instabuild?0:cost(data,vehicle);
         if(player.getInventory().countItem(Items.ENDER_PEARL)<charge)throw new IllegalStateException("末影珍珠不足，需要 "+charge+" 个");
         // Recall deliberately loads its destination and native saved body, including faulted flights.
+        station.settings().mode().requireAirship();
         level.getChunkAt(station.pos());
         if(!(level.getBlockEntity(station.pos()) instanceof MachineInfoBlockEntity info)
                 ||!info.getBlockState().is(CockpitContent.STATION.get())||!info.station().id().equals(stationId))
@@ -60,7 +61,12 @@ public final class VehicleRecall {
         var group=new LinkedHashSet<ServerSubLevel>();group.add(sub);
         SubLevelHelper.getConnectedChain(sub).forEach(member->{if(member instanceof ServerSubLevel body)group.add(body);});
         group.addAll(SubLevelHelper.getLoadingDependencyChain(sub));
+        // A passenger coach may have no cab. Inspect the entire dependency group
+        // before changing any controller, inventory, binding or pose.
+        for(var body:group)if(com.vicoleagues.sablehorizon.compat.RailIntegration.hooks.railway(body))
+            throw new IllegalStateException("sablehorizon.rail.rail_recall");
         var cab=NavigationService.cockpit(sub);
+        if(cab instanceof CockpitControl c)c.tuning().mode().requireAirship();
         var forward=HeadingGuidance.scan(sub);
         if(forward.conflict())throw new IllegalStateException("载具的看这里方向冲突，请先修正");
         var localForward=forward.forward()!=null?forward.forward():cab==null?net.minecraft.core.Direction.NORTH:cab.getBlockState().getValue(CockpitBlock.FACING);

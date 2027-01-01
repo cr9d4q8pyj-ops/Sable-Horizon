@@ -8,16 +8,12 @@ import sys
 import zipfile
 
 root = Path(__file__).resolve().parent.parent
-lock = json.loads((root / "dependencies/lock.json").read_text())
 paths = [Path(arg) for arg in sys.argv[1:]]
-if len(paths) in (4, 5, 6):
-    lock += json.loads((root / "dependencies/rail-lock.json").read_text())
-if len(paths) in (5, 6):
-    lock += json.loads((root / "dependencies/flight-lock.json").read_text())
-if len(paths) == 6:
-    lock += json.loads((root / "dependencies/aeronautics-lock.json").read_text())
+lock = []
+for name in ("lock.json", "rail-lock.json", "flight-lock.json", "aeronautics-lock.json"):
+    lock.extend(json.loads((root / "dependencies" / name).read_text(encoding="utf-8")))
 if len(paths) != len(lock):
-    raise SystemExit("usage: prepare_dependencies.py sable-2.0.6.jar create-6.0.10.jar [simurail-0.1.4.jar simulated-1.3.1.jar [flight-control-0.6.2.jar [aeronautics-bundled-1.3.3.jar]]]")
+    raise SystemExit("usage: prepare_dependencies.py " + " ".join(entry["file"] for entry in lock))
 # Validate every input before mutating the dependency directory.
 for index, (path, entry) in enumerate(zip(paths, lock)):
     actual = hashlib.sha256(path.read_bytes()).hexdigest()

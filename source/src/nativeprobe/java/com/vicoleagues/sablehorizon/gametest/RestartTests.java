@@ -38,6 +38,23 @@ public final class RestartTests {
         var container=SubLevelContainer.getContainer(level);
         var schedule=new UUID(7,12345);
         boolean first="write".equals(System.getProperty("horizon.restartStage"));
+        if(Boolean.getBoolean("horizon.verifyModes")){
+            var pos=new BlockPos(9004,160,9004);
+            level.getChunkAt(pos);
+            if(first){
+                level.setBlockAndUpdate(pos,CockpitContent.CAB.get().defaultBlockState());
+                level.setBlockAndUpdate(pos.east(),CockpitContent.STATION.get().defaultBlockState());
+                var cab=level.getBlockEntity(pos);
+                ((CockpitControl)cab).tuning().mode(TransportMode.AIRPLANE);
+                cab.setChanged();
+                ((MachineInfoBlockEntity)level.getBlockEntity(pos.east())).changeMode("airplane");
+            } else {
+                var cab=(CockpitControl)level.getBlockEntity(pos);
+                var station=((MachineInfoBlockEntity)level.getBlockEntity(pos.east())).station();
+                h.assertTrue(cab.tuning().mode()==TransportMode.AIRPLANE && station.settings().mode()==TransportMode.AIRPLANE,"lost modes on restart");
+                SableHorizon.LOG.info("MODE restored cockpit and station after restart");
+            }
+        }
         if(first){
             level.setChunkForced(312,256,true);
             var sub=IndependentTests.assemble(h,5000,false);

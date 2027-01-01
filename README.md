@@ -1,80 +1,55 @@
-# Sable Horizon
+# Create: Sable Horizon 1.0.0beta
 
-当前版本 **0.8.0**，适用于 Minecraft 1.21.1 / NeoForge。为 Sable 物理飞艇提供循环航班、站点与泊位管理、手动操纵，以及可选的 Xaero 世界地图联动。
+Minecraft Java 1.21.1 · NeoForge 21.1.248 · Java 21 · MIT
 
-## 安装
+游戏只使用 `sablehorizon-1.21.1-1.0.0beta.jar`。必装 Create 6.0.10、Sable 2.0.6 和 Create Aeronautics Bundled 1.3.3。这里列的是推荐版本。航空学整合包已经包含 Simulated 1.3.3。飞控学和模拟铁道按需安装，玩家不需要源码附件。
 
-在 [0.8.0 发布页](https://github.com/cr9d4q8pyj-ops/Sable-Horizon/releases/tag/v0.8.0) 下载 `sablehorizon-1.21.1-0.8.0.jar`，放入客户端和服务端的 `mods` 目录，替换旧 Horizon，仅保留一个版本。`-sources.jar` 和源码 ZIP 供开发使用。升级前备份存档，客户端与服务端均需更新至 0.8.0。
+## 构建这个工程
 
-已验证环境为 Java 21、NeoForge 21.1.248、Create 6.0.10、Sable 2.0.6。自动飞行和手动操纵需要兼容的 Create: Flight Control，版本搭配见下表；当前适配引擎环境为 Aeronautics bundled 1.3.3，其中包含 Simulated 1.3.3，请勿重复安装旧版独立 Simulated。Simurail 可选。Xaero's World Map 仅用于客户端地图显示，已验证版本为 NeoForge 1.21.1 / 1.47.0。
+准备 JDK 21 和 Python 3，设置 `JAVA_HOME`。将工程解压到无半角冒号的路径（Windows 盘符除外）。随附的 Gradle 9.2.1 Wrapper 和 NeoForge ModDev 2.0.148 会在首次运行时下载构建工具和游戏依赖。
 
-依赖下载与校验信息见 [依赖说明](dependencies/README.md)。本项目不附带第三方模组。
+从上游取得下列五个 NeoForge 原包，放在项目根目录的 `input/`。Simurail 和 Flight Control 仅在编译或测试相应功能时会被引用，玩家无需为启动游戏单独安装这两项。请勿另放入 Simulated 1.3.1。
 
-## 0.8.0 更新
+| 顺序 | 文件 | 用途 |
+| --- | --- | --- |
+| 1 | `sable-neoforge-1.21.1-2.0.6.jar` | 基础 API |
+| 2 | `create-1.21.1-6.0.10.jar` | 基础 API |
+| 3 | `simurail-0.1.4+mc1.21.1.jar` | 编译铁路接口和测试铁路 |
+| 4 | `create_flight_control-neoforge-0.6.2.jar` | 编译飞控接口和测试飞控 |
+| 5 | `create-aeronautics-bundled-1.21.1-1.3.3.jar` | 必装航空学与内置的 Simulated |
 
-详见 [更新日志](CHANGELOG.md)。
+在项目根目录执行以下命令。准备脚本先通过 `dependencies/` 下的 JSON 文件校验 SHA-256，再把原包复制到 `dependencies/mods/`，提取 Create 和 Sable 自带的库到 `dependencies/compile/`。不要把开发用依赖目录整体放进游戏。
 
-## 0.7.1 更新
-
-- Sable 最低版本降至 2.0.4。驾驶室改用飞控公开接口，按整组接口识别兼容版本。
-- 雷达亮线保持逆时针旋转，正常速度下每 6 秒一圈。42° 扇形拖尾逐渐淡出，减少对刻度的遮挡。
-- 更新驾驶室仪表、站点信号灯、双面锚旗和雷达物品图标。
-- 项目采用 [MIT 许可证](LICENSE)，安装包与源码包均附许可证。第三方依赖遵循各自的许可证。
-
-## 0.7.1 已测试组合
-
-| Sable | Flight Control |
-| --- | --- |
-| 2.0.6 | 0.6.2、0.7.2、0.7.3、0.7.5、0.7.7、0.8.5 |
-| 2.0.4、2.0.5 | 0.6.2 |
-
-飞控 0.8.5 另需 GeckoLib，测试使用 4.9.6。测试环境包含 Aeronautics bundled 1.3.3（已含 Simulated）和 Simurail 0.1.4。新版飞控沿用自身的螺旋桨气流逻辑。以上 8 组各通过 18 项专服测试。随后调整的客户端雷达动画已通过编译、资源和整圈轨迹检查。
-
-## 0.7.0 更新
-
-- **条件停站**：在时刻表选中站序，打开“航段与停站条件…”，设置停站时间及“时间到且底面有红石输入”。两项同时满足并稳定停靠后发车；底面用于放行输入，其他面保留到站红石输出。信号按持续电平判断，不记忆已经结束的短脉冲。
-- **途经航点**：同一站点可按路线设为停靠站或途经点；途经点按该段巡航高度通过，不下降停靠，也不执行停站时间或红石条件。每段可单独设置绝对高度 Y 和最高航速，留空继承全局参数。
-- **泊位与候机**：自动航班按先到先得预约单站泊位，后船在候机位置等待，前船清出停靠区域后放行。空手右键站点可配置候机偏移；预约和队列顺序随存档保存。雷达召回会检查泊位，占用时拒绝且不扣费。
-- **Xaero 世界地图**：独立“飞艇网络”开关显示飞艇朝向、循环航线、站点与途经点，悬停查看运行信息。修复地图边缘裁切；飞艇图标采用白色椭圆、黑色描边和细小尾翼，随缩放保持可读大小，缩小地图后仍可见。地图数据按需更新，不为显示强加载地形或载具。
-- **定高修复**：修复正常巡航和手动前进时持续上升的问题。水平与转向限幅不再削弱竖直稳定，并补偿持续额外升力；手动操作时保持选定高度，按上升/下降键改变高度，松开后保持新高度。增加 `HORIZON_FLIGHT` 诊断采样。
-- **工具枪切换引擎控制**：在只有一个驾驶室的已装配飞艇上，用飞控工具枪普通右键引擎，可解绑驾驶室控制，再右键恢复，默认绑定。选择随引擎保存，切换不重置其他引擎和航线；全部解绑时等待玩家重新绑定。成组智能推进器按原生控制端整组切换。潜行右键及工具枪选区操作保留原行为，其他控制器占用的引擎不会被抢占。
-
-0.6.2 时刻表自动迁移为普通停靠站、仅按时间发车，保留原全局高度与速度。编辑时刻表后需重新绑定航班。[完整更新说明与验证范围](docs/0.7.0更新说明.md)。
-
-## 开始使用
-
-1. 在静止地形放置至少两个位置不同、同维度的载具站点，空手右键设置名称、停靠高度、机头朝向及候机位置。
-2. 用导航时刻表添加站序，设置全局巡航高度、航速、加速度，以及需要的途经点、分段参数和发车条件。
-3. 将一个烈焰人驾驶室和足够的原生引擎装配到同一物理结构，用时刻表右键结构绑定路线。飞艇按路线循环运行。
-4. 在驾驶室任一相邻位置放置载具控制器并一起装配。普通空手右键接管，潜行空手右键配置。首次操纵暂停航班；右键或 Esc 退出后自稳等待，在配置页选择起始站并点击“继续航班”恢复。
-5. 安装 Xaero 世界地图后，在其世界地图左侧、Create 列车开关下方使用“飞艇网络”开关。地图显示当前查看维度中的绑定航班；未加载载具显示最近记录，位置可能滞后。
-
-| 操纵 | 默认按键 |
-| --- | --- |
-| 前进 / 后退 | W / S |
-| 左移 / 右移 | A / D |
-| 下降 / 上升 | 左 Ctrl / 空格 |
-| 左转 / 右转 | Q / E |
-
-控制器可配置八个按键。雷达可查看航班和召回同维度载具：正常有效航班消耗 1 个末影珍珠，无航班、故障或路线无效时消耗 5 个，创造模式免费。召回成功后航班暂停，可通过控制器恢复。
-
-巡航高度为世界绝对 Y，停靠高度相对站点中心计算，目标对准驾驶室中心。默认候机偏移为 X=0、Y=64、Z=64；请按船体大小和地形配置候机空间。泊位管理用于自动航班，不提供任意船体的全局碰撞规避。途经点仍受减速与姿态稳定门限约束；当前不提供地形自动避障或接地自动着陆。
-
-有效绑定路线的结构及加载依赖组具有远处驻留资格，每维度上限 10 个物理结构。飞行能力取决于可用推力、力矩、动力和燃料。
-
-## 构建与验证
-
-`source/` 为 Gradle 工程，`tools/` 为检查与开发工具，`dependencies/` 为依赖锁定表。准备依赖并设置 Java 21 后，在仓库根目录执行：
-
-```sh
-bash tools/dev.sh runGameTestServer jar sourcesJar dist -PwithFlightControl -PfreshGameTests -PtestNamespaces=sablehorizon_v060,sablehorizon_v061,sablehorizon_v070
-python3 tools/check_compile.py
-python3 tools/check_navigation.py
-python3 tools/check_resources.py
+```bash
+python3 -B tools/prepare_dependencies.py \
+  input/sable-neoforge-1.21.1-2.0.6.jar \
+  input/create-1.21.1-6.0.10.jar \
+  input/simurail-0.1.4+mc1.21.1.jar \
+  input/create_flight_control-neoforge-0.6.2.jar \
+  input/create-aeronautics-bundled-1.21.1-1.3.3.jar
+chmod +x source/gradlew
+mkdir -p runtime
+python3 -B tools/dev.py build dist
 ```
 
-客户端开发运行可加 `-PwithXaero`，将锁定的可选地图 JAR 放入 `dependencies/optional/`。构建产物位于 `artifacts/dist/`。
+上面使用 macOS 或 Linux 的隔离构建脚本。若缓存齐全，在 `tools/dev.py` 后加 `--offline` 即可离线重建。Windows 可用 `py -3` 执行合为一行且去掉续行反斜杠的准备命令，再从项目根目录运行 `.\source\gradlew.bat -p source build dist`。
 
-替代版本下载与校验见 [matrix-lock.json](dependencies/matrix-lock.json)。单独存放这些依赖，依次运行 `python3 tools/check_matrix.py "$MATRIX_DIR"` 和 `python3 tools/test_matrix.py "$MATRIX_DIR"` 复测。
+## 代码和产物
 
-历史设计记录见 `docs`，包括 [0.7.1 更新说明](docs/0.7.1更新说明.md)；0.8.0 变更见 [更新日志](CHANGELOG.md)。
+- `source/src/main/java/` 和 `source/src/main/resources/` 分别是模组代码和资源。加载器声明在 `source/src/main/resources/META-INF/neoforge.mods.toml`。
+- `source/gradle.properties` 指定版本，`source/settings.gradle` 与 `source/build.gradle` 定义工程、构建和测试。
+- `artifacts/dist/sablehorizon-1.21.1-1.0.0beta.jar` 是唯一游戏安装包。无飞控学时使用原生驾驶室，有兼容的飞控学时自动接入。
+- `artifacts/dist/sablehorizon-1.21.1-1.0.0beta-sources.jar` 是供 IDE 浏览的源码附件。完整测试与构建文件在工程 ZIP 内。
+
+已准备依赖后可顺序执行两组 GameTest。以下命令在临时目录新建测试世界。参数 `-PwithFlightControl` 只控制测试环境加载的模组与测试用例，产物相同。测试默认加载 Simurail，加 `-PwithoutRails` 可验证没有铁路模组的环境。
+
+```bash
+python3 -B tools/dev.py runGameTestServer -PfreshGameTests -PtestNamespaces=sablehorizon_rail,sablehorizon_native
+python3 -B tools/dev.py runGameTestServer -PfreshGameTests -PwithFlightControl -PtestNamespaces=sablehorizon_v060,sablehorizon_v061,sablehorizon_v070,sablehorizon_v080
+```
+
+## English build notes
+
+Install JDK 21 and Python 3. Place the five upstream NeoForge JARs listed above in `input/` and run the first command block from the project root. The script checks the pinned hashes before extracting compile libraries. Gradle downloads build dependencies on first use.
+
+Install only the game JAR in `artifacts/dist/`. Create, Sable and Create Aeronautics are required. Use Aeronautics Bundled 1.3.3, which already includes Simulated. Flight Control and Simurail are optional in game. The second command block tests the same mod with and without Flight Control. Sable Horizon is provided under the MIT license. Third-party projects retain their respective licenses.

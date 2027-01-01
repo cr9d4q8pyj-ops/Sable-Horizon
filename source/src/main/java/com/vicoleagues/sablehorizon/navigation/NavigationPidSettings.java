@@ -4,7 +4,7 @@ import java.util.Objects;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 
-/** Per-schedule height, velocity, heading and attitude tuning; internal position trim is bounded. */
+/** Cockpit height, velocity, heading and attitude tuning; internal position trim is bounded. */
 public record NavigationPidSettings(Gains altitude, Gains speed, Gains tilt, Gains heading) {
     public static final double MAX_GAIN = 100;
     public static final int LOOP_COUNT = 4, TERM_COUNT = 2;

@@ -1,6 +1,7 @@
 package com.vicoleagues.sablehorizon.navigation;
 
 import com.vicoleagues.sablehorizon.SableHorizon;
+import com.vicoleagues.sablehorizon.airport.AirlineFlight;
 import com.vicoleagues.sablehorizon.cockpit.CockpitControl;
 import com.vicoleagues.sablehorizon.server.RetentionManager;
 import dev.ryanhcode.sable.api.SubLevelHelper;
@@ -41,27 +42,56 @@ public final class NavigationService {
         }
         return result;
     }
+    /** Old saves only had a flight snapshot on the binding. Import it even when paused or unbinding. */
+    private static void migrate(BlockEntity cab, NavigationData.Binding binding) {
+        if (binding == null || !(cab instanceof CockpitControl control) || control.tuning().configured()) return;
+        if (binding.airline == null ? !control.tuning().airship() : !control.tuning().airplane()) return;
+        control.tuning().remember(binding.route,false);
+        cab.setChanged();
+    }
     public static void bind(ServerLevel level, ServerSubLevel sub, UUID owner, UUID schedule, NavigationRoute route) {
+        bind(level,sub,owner,schedule,route,false);
+    }
+    static void bind(ServerLevel level, ServerSubLevel sub, UUID owner, UUID schedule, NavigationRoute route, boolean automaticHeight) {
         if(!level.getServer().isSameThread()) throw new IllegalStateException("只能在服务器线程绑定");
         var data=NavigationData.get(level);String dimension=level.dimension().location().toString();
+        var mode=ModeRules.routeMode(data,route.stops());
+        var cab=cockpit(sub);
+        if(cab instanceof CockpitControl control) {
+            if(mode!=null && mode!=control.tuning().mode()) throw new IllegalArgumentException("驾驶室与时刻表模式不匹配");
+            if(mode!=TransportMode.AIRPLANE)control.tuning().mode().requireAirship();
+            migrate(cab,data.bindings.get(sub.getUniqueId()));
+            var tuning=control.tuning();
+            int derived=tuning.configured() && tuning.automaticHeight()
+                    ? ModeRules.editedRoute(data,NavigationRoute.EMPTY,route.stops()).cruiseHeight() : route.cruiseHeight();
+            route=tuning.resolve(route,derived);
+        }
+        if(mode==TransportMode.AIRPLANE){
+            if(!(cab instanceof CockpitControl))throw new IllegalStateException("请先安装飞机驾驶室");
+            AirlineFlight.check(data,dimension,route);
+        }else if(mode!=null)mode.requireAirship();
         if(!data.valid(dimension,route)) throw new IllegalStateException("需两个不同位置的同维度有效站点，巡航 Y 不低于各站停靠高度");
         if(!data.bindings.containsKey(sub.getUniqueId())&&data.bindings.size()>=NavigationData.MAX_BINDINGS) throw new IllegalStateException("绑定数量已达上限");
         for(var member:SubLevelHelper.getLoadingDependencyChain(sub)) if(!member.getUniqueId().equals(sub.getUniqueId())&&data.bindings.containsKey(member.getUniqueId())) {
             throw new IllegalStateException("关联组已有导航绑定，请先解除");
         }
-        var cab=cockpit(sub);
         if(HeadingGuidance.scan(sub).conflict())throw new IllegalStateException("看这里方向冲突：请让所有箭头指向同一前方");
-        if(cab instanceof CockpitControl control) control.stopCockpit();
         var binding=new NavigationData.Binding(sub.getUniqueId(),owner,schedule,dimension,route);
+        if(mode==TransportMode.AIRPLANE)binding.airline=AirlineFlight.begin(data,binding,sub,cab);
+        if(cab instanceof CockpitControl control) control.stopCockpit();
         binding.vehicleName = vehicleName(sub);
         binding.orientation.set(HeadingGuidance.upright(sub.logicalPose().orientation()));
         var initial=cab==null?new Vector3d(sub.logicalPose().position()):cockpitPosition(sub,cab);
         binding.x=initial.x;binding.y=initial.y;binding.z=initial.z;
         var previous=data.bindings.put(binding.vehicle,binding);
         // Rebinding a parked hull must not open its occupied berth to a second ship.
-        if(previous!=null)binding.berth=previous.berth;
+        if(previous!=null && binding.airline==null)binding.berth=previous.berth;
         try { RetentionManager.anchor(sub); }
         catch(RuntimeException failure) { if(previous==null)data.bindings.remove(binding.vehicle);else data.bindings.put(previous.vehicle,previous); throw failure; }
+        if(cab instanceof CockpitControl control && !control.tuning().configured()) {
+            control.tuning().remember(route,automaticHeight);
+            cab.setChanged();
+        }
         data.setDirty();
     }
     public static boolean isDocked(ServerLevel level, NavigationData.Binding binding, UUID stationId) {
@@ -71,6 +101,7 @@ public final class NavigationService {
         if (station == null || !(raw instanceof ServerSubLevel sub)) return false;
         var cab = cockpit(sub);
         if (cab == null) return false;
+        if(binding.airline!=null)return binding.airline.docked(binding,station,sub,(CockpitControl)cab);
         var point = cockpitPosition(sub, cab);
         var handle = RigidBodyHandle.of(sub);
         var omega = handle.getAngularVelocity(new Vector3d());
@@ -88,6 +119,11 @@ public final class NavigationService {
         if (binding == null || stop < 0 || stop >= binding.route.stops().size()
                 || binding.stopped() || !data.valid(binding.dimension, binding.route))
             throw new IllegalStateException("sablehorizon.controller.invalid_route");
+        if(binding.airline!=null){
+            binding.airline.resume(level,data,binding,stop);
+            resetPause(level,binding,false);
+            return;
+        }
         pause(level, vehicle, false);
         binding.next = stop;
         binding.destination = null;
@@ -101,7 +137,9 @@ public final class NavigationService {
         try {
             var sub=SubLevelContainer.getContainer(level).getSubLevel(vehicle);
             if(sub instanceof ServerSubLevel serverSub) {
-                var cab=cockpit(serverSub);if(cab instanceof CockpitControl control)control.stopCockpit();
+                var cab=cockpit(serverSub);
+                migrate(cab,NavigationData.get(level).bindings.get(vehicle));
+                if(cab instanceof CockpitControl control)control.stopCockpit();
             }
         } catch(RuntimeException failure) {
             SableHorizon.LOG.warn("Could not stop cockpit cleanly while unbinding {}",vehicle,failure);
@@ -114,8 +152,17 @@ public final class NavigationService {
     public static void pause(ServerLevel level,UUID vehicle,boolean paused) {
         var data=NavigationData.get(level);var binding=data.bindings.get(vehicle);
         if(binding==null)throw new IllegalStateException("载具没有导航绑定");
-        var raw=SubLevelContainer.getContainer(level).getSubLevel(vehicle);
+        if(!paused && binding.airline!=null){
+            if(binding.paused)resumeFrom(level,vehicle,binding.next);
+            return;
+        }
+        resetPause(level,binding,paused);
+    }
+    private static void resetPause(ServerLevel level,NavigationData.Binding binding,boolean paused){
+        var data=NavigationData.get(level);
+        var raw=SubLevelContainer.getContainer(level).getSubLevel(binding.vehicle);
         if(raw instanceof ServerSubLevel sub&&cockpit(sub) instanceof CockpitControl control)control.stopCockpit();
+        if(binding.airline!=null && paused)binding.airline.suspend(binding);
         binding.paused=paused;binding.bestError=Double.POSITIVE_INFINITY;binding.stalled=0;binding.stable=0;binding.waited=0;
         binding.terrain.reset();binding.recovery.clear();binding.queueSince=Long.MAX_VALUE;
         if(!paused)binding.flight.restart();data.setDirty();
@@ -130,14 +177,21 @@ public final class NavigationService {
         for(var binding:List.copyOf(data.bindings.values())) {
             if(!binding.dimension.equals(level.dimension().location().toString())) continue;
             try {
-                if(!data.valid(binding.dimension,binding.route)&&!binding.stopped()) { binding.fault="INVALID_ROUTE";binding.status="STOPPED";data.setDirty(); }
+                if(binding.airline==null&&!data.validAirship(binding.dimension,binding.route)&&!binding.stopped()) { binding.fault="INVALID_ROUTE";binding.status="STOPPED";data.setDirty(); }
                 var container=SubLevelContainer.getContainer(level);
                 var raw=container.getSubLevel(binding.vehicle);
                 ServerSubLevel sub=raw instanceof ServerSubLevel s?s:null;
                 if(sub==null) {
                     var frozen=RetentionManager.entries(level).stream().filter(e->e.id.equals(binding.vehicle)&&e.frozenReason!=null).findFirst();
                     if(frozen.isPresent()) { binding.fault=frozen.get().frozenReason;binding.status="STOPPED";data.setDirty();continue; }
-                    if(!binding.stopped()&&!binding.attemptedRestore&&binding.pointer!=null&&!restored&&data.valid(binding.dimension,binding.route)) {
+                    if(binding.airline!=null){
+                        binding.airline.unloaded(data,binding);
+                        if(!binding.airline.flyOffline(binding)){
+                            binding.status=binding.stopped()?"STOPPED":binding.paused?"PAUSED":"UNLOADED";
+                            continue;
+                        }
+                    }
+                    if(!binding.stopped()&&!binding.attemptedRestore&&binding.pointer!=null&&!restored&&data.eligible(level,binding.vehicle)) {
                         binding.attemptedRestore=true;restored=true;
                         container.getHoldingChunkMap().snatchAndLoad(binding.pointer,binding.vehicle);
                         raw=container.getSubLevel(binding.vehicle);
@@ -167,9 +221,11 @@ public final class NavigationService {
     public static void clear(Object level) { OBSERVED.remove(level); }
     public static void clearAll() { OBSERVED.clear(); }
     private static void update(ServerLevel level, NavigationData data, NavigationData.Binding b, ServerSubLevel sub) {
-        if(!data.valid(b.dimension,b.route)) { b.fault="INVALID_ROUTE"; }
+        if(b.airline==null&&!data.validAirship(b.dimension,b.route)) { b.fault="INVALID_ROUTE"; }
         var cab=cockpit(sub);
         var point=cab==null?new Vector3d(sub.logicalPose().position()):cockpitPosition(sub,cab);
+        if(cab instanceof CockpitControl c && !(b.airline==null?c.tuning().airship():c.tuning().airplane())) b.fault="CONTROL_UNAVAILABLE";
+        else migrate(cab,b);
         b.sampleTick = level.getGameTime();
         b.actualOrientation.set(sub.logicalPose().orientation());
         b.vehicleName = vehicleName(sub);
@@ -196,6 +252,10 @@ public final class NavigationService {
         }
         if(cab==null) { b.status="NO_COCKPIT";return; }
         var control=(CockpitControl)cab;
+        if(b.airline!=null){
+            b.airline.update(level,data,b,sub,cab);
+            return;
+        }
         if(!control.supportsNavigation()) { b.status="CONTROL_UNAVAILABLE";return; }
         if(b.headingScan==Long.MIN_VALUE||level.getGameTime()-b.headingScan>=20){
             var markers=HeadingGuidance.scan(sub);b.headingScan=level.getGameTime();
@@ -234,7 +294,8 @@ public final class NavigationService {
         if(b.recovery.active()){
             recover(control,b);return;
         }
-        control.configureNavigation(b.route.maxSpeed(b.next),b.route.maxAcceleration());
+        // Braking and terrain interception may return before the regular navigation update.
+        control.configureNavigation(AirshipSpeed.command(b.route.maxSpeed(b.next),b.speed,b.route.maxAcceleration()),b.route.maxAcceleration());
         control.configureNavigationPid(control.tuning().effective(b.route.pid()));
         int cruiseHeight=b.route.cruiseHeight(b.next);
         double approachDistance=Math.hypot(point.x-station.target().x,point.z-station.target().z);
@@ -248,7 +309,6 @@ public final class NavigationService {
             b.terrain.plan(level,b,sub.boundingBox(),point,holding,true);
             if(b.terrain.intercept(b,control))return;
             holding.y=Math.max(holding.y,b.terrain.cruise);
-            control.configureNavigation(Math.min(b.route.maxSpeed(b.next),Math.min(8,Math.sqrt(48*b.route.maxAcceleration()))),b.route.maxAcceleration());
             control.navigateTo(holding,HeadingGuidance.upright(sub.logicalPose().orientation()));return;
         }
         if(wasQueued&&b.queueSince==Long.MAX_VALUE){b.flight.restart();b.headingStop=-1;b.headingPhase=null;b.stalled=0;data.setDirty();}
@@ -299,7 +359,7 @@ public final class NavigationService {
         // Temporary conservative gains never overwrite either saved PD source.
         control.configureNavigationPid(NavigationPidSettings.DEFAULT);
         // Restrict return speed, but retain the configured braking budget while the hull is drifting.
-        control.configureNavigation(Math.min(binding.route.maxSpeed(binding.next),1),binding.route.maxAcceleration());
+        control.configureNavigation(FlightLimits.cap(binding.route.maxSpeed(binding.next),1),binding.route.maxAcceleration());
         control.navigateTo(binding.recovery.target(),binding.recovery.orientation());
     }
     private static boolean orient(NavigationData.Binding binding,NavigationData.Station station,org.joml.Vector3dc point){

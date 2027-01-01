@@ -1,6 +1,7 @@
 package com.vicoleagues.sablehorizon.navigation;
 
 import com.vicoleagues.sablehorizon.SableHorizon;
+import com.vicoleagues.sablehorizon.airport.AirlineFlight;
 import dev.ryanhcode.sable.sublevel.storage.holding.GlobalSavedSubLevelPointer;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -35,8 +36,16 @@ public final class NavigationData extends SavedData {
     public static final class Binding {
         public final UUID vehicle, owner, schedule;
         public final String dimension;
-        public final NavigationRoute route;
+        private static final java.util.concurrent.atomic.AtomicInteger REVISION = new java.util.concurrent.atomic.AtomicInteger();
+        public NavigationRoute route;
+        // A late editor packet must not land on a rebind, including an identical or repeated station.
+        int routeRevision = REVISION.incrementAndGet();
+        void replaceSettings(NavigationRoute nextRoute) {
+            route = nextRoute;
+            routeRevision = REVISION.incrementAndGet();
+        }
         public int next, waited, stable;
+        public AirlineFlight airline;
         public FlightLeg flight=new FlightLeg();
         public final FlightRecovery recovery=new FlightRecovery();
         public boolean paused;
@@ -77,16 +86,26 @@ public final class NavigationData extends SavedData {
     }
     public boolean valid(String dimension, NavigationRoute route) {
         if(!route.hasTwoStations())return false;
+        for(var row:route.stops())if(!row.waypoint()){
+            var first=stations.get(row.station());
+            if(first!=null && first.settings.mode()==TransportMode.AIRPLANE)
+                return AirlineFlight.valid(this,dimension,route);
+            break;
+        }
+        return validAirship(dimension,route);
+    }
+    boolean validAirship(String dimension,NavigationRoute route) {
+        if(!route.hasTwoStations())return false;
         for(int i=0;i<route.stops().size();i++){
             var stop=route.stops().get(i);var station=stations.get(stop.station());
-            if(station==null||!station.dimension.equals(dimension)||(!stop.waypoint()&&route.cruiseHeight(i)<station.target().y))return false;
+            if(station==null||!station.dimension.equals(dimension)||(!stop.waypoint()&&(station.settings().mode()!=TransportMode.AIRSHIP||route.cruiseHeight(i)<station.target().y)))return false;
         }
         return route.stops().stream().map(stop->stations.get(stop.station()).pos).distinct().limit(2).count()==2;
     }
 
     public boolean eligible(ServerLevel level, UUID id) {
         Binding b=bindings.get(id);
-        return b!=null && !b.stopped() && b.dimension.equals(level.dimension().location().toString()) && valid(b.dimension,b.route);
+        return b!=null && !b.stopped() && b.dimension.equals(level.dimension().location().toString()) && (b.airline!=null || validAirship(b.dimension,b.route));
     }
     public void station(Station station) {
         if (!stations.containsKey(station.id) && stations.size() >= MAX_STATIONS) throw new IllegalStateException("站点目录已满");
@@ -95,7 +114,7 @@ public final class NavigationData extends SavedData {
     public void removeStation(UUID id) { if (stations.remove(id)!=null) setDirty(); }
     public void removeBinding(UUID id) { if (bindings.remove(id)!=null) setDirty(); }
     @Override public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
-        tag.putInt("Schema",5); var ss=new ListTag(); var bs=new ListTag();
+        tag.putInt("Schema",7); var ss=new ListTag(); var bs=new ListTag();
         for (Station s:stations.values()) {
             var t=new CompoundTag(); t.putUUID("Id",s.id); t.putString("Dimension",s.dimension); t.putLong("Pos",s.pos.asLong()); t.putString("Name",s.name);s.settings.save(t); ss.add(t);
         }
@@ -107,6 +126,7 @@ public final class NavigationData extends SavedData {
             if(b.berth!=null)t.putUUID("Berth",b.berth);
             if(b.queueSince!=Long.MAX_VALUE){t.putLong("QueueSince",b.queueSince);t.putInt("HoldingSlot",b.holdingSlot); }
             t.put("FlightLeg",b.flight.save());
+            if(b.airline!=null)t.put("Airline",b.airline.save());
             t.put("Recovery",b.recovery.save());
             if(b.forward!=null)t.putString("Forward",b.forward.getName());
             if(b.destination!=null){
@@ -138,6 +158,7 @@ public final class NavigationData extends SavedData {
                 if(t.contains("HoldingSlot"))b.holdingSlot=Math.clamp(t.getInt("HoldingSlot"),-1,MAX_BINDINGS-1);
             }
             if(t.contains("FlightLeg",Tag.TAG_COMPOUND))b.flight=FlightLeg.load(t.getCompound("FlightLeg"));
+            if(t.contains("Airline",Tag.TAG_COMPOUND))b.airline=AirlineFlight.load(t.getCompound("Airline"));
             b.recovery.load(t.getCompound("Recovery"));
             if(t.contains("Forward")){
                 var forward=net.minecraft.core.Direction.byName(t.getString("Forward"));

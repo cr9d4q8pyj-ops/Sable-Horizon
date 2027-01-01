@@ -1,0 +1,13 @@
+{
+  "name": "Create Propulsion: Simulated 2.1",
+  "modid": "createpropulsion",
+  "project": "ApkoHNO9",
+  "id": "wejNGLcX",
+  "version": "2.1",
+  "url": "https://cdn.modrinth.com/data/ApkoHNO9/versions/wejNGLcX/createpropulsion-2.1.jar",
+  "hashes": {
+    "sha512": "a5f71c53f3e030084f9e6362ce325524bc5c78e7e8fe8a66783fb4ead9a641f7f14d5b9ef88b70e2ba12b4974e48e0f0cbcfa09df04b717d7162184531e4ed2c",
+    "sha1": "102e89bb34be37f7e856d8f27903bcb67d08dc8e",
+    "sha256": "87a303f6d47b6f9e3bec2f6acb3cc23fd7ee78963cf439255c5aad6665a08e1a"
+  }
+}

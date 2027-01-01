@@ -147,10 +147,18 @@ public final class EngineControlGameTests {
         });
     }
     @GameTest(template="empty",timeoutTicks=350,batch="hybrid")
-    public static void hybrid(GameTestHelper h){
+    public static void hybrid(GameTestHelper h){hoverAfterRemoval(h,0);}
+    // Same five blocks at two other assembly origins. A different Sable plot or
+    // origin can reverse the iteration order of the motor and its controller.
+    @GameTest(template="empty",timeoutTicks=350,batch="hybrid")
+    public static void hybridEastAnchor(GameTestHelper h){hoverAfterRemoval(h,1);}
+    @GameTest(template="empty",timeoutTicks=350,batch="hybrid")
+    public static void hybridWestAnchor(GameTestHelper h){hoverAfterRemoval(h,-1);}
+    private static void hoverAfterRemoval(GameTestHelper h,int shift){
+        int x=4968+shift*256;
         var level=h.getLevel();
-        level.setChunkForced(310,256,true);
-        var a=new BlockPos(4968,160,4104);
+        level.setChunkForced(x>>4,256,true);
+        var a=new BlockPos(x,160,4104);
         var parts=List.of(a,a.east(),a.east().above(),a.west(),a.above());
         level.setBlockAndUpdate(a,CockpitContent.CAB.get().defaultBlockState());
         level.setBlockAndUpdate(a.east(),CockpitContent.THRUSTER.get().defaultBlockState().setValue(ShaftThruster.FACING,Direction.DOWN));
@@ -158,8 +166,8 @@ public final class EngineControlGameTests {
                 .setValue(net.minecraft.world.level.block.DirectionalBlock.FACING,Direction.DOWN));
         level.setBlockAndUpdate(a.west(),BuiltInRegistries.BLOCK.get(ENGINE).defaultBlockState().setValue(SmartVectorThrusterBlock.FACING,Direction.DOWN));
         level.setBlockAndUpdate(a.above(),BuiltInRegistries.BLOCK.get(ResourceLocation.parse("aeronautics:steam_vent")).defaultBlockState());
-        var sub=SubLevelAssemblyHelper.assembleBlocks(level,a,parts,new BoundingBox3i(4967,160,4104,4970,162,4105));
-        var local=sub.getPlot().getCenterBlock();
+        var sub=SubLevelAssemblyHelper.assembleBlocks(level,a.offset(shift,0,0),parts,new BoundingBox3i(x-1,160,4104,x+2,162,4105));
+        var local=sub.getPlot().getCenterBlock().offset(-shift,0,0);
         var cab=(FlightCockpit)level.getBlockEntity(local);
         var shaft=(IFCCThruster)level.getBlockEntity(local.east());
         var motor=(com.simibubi.create.content.kinetics.motor.CreativeMotorBlockEntity)level.getBlockEntity(local.east().above());
@@ -171,7 +179,7 @@ public final class EngineControlGameTests {
             if(t<0)return;
             if(t==0){
                 motor.generatedSpeed.setValue(256);
-                handle.teleport(new Vector3d(4968,180,4104),new org.joml.Quaterniond());
+                handle.teleport(new Vector3d(x,180,4104),new org.joml.Quaterniond());
                 handle.addLinearAndAngularVelocity(handle.getLinearVelocity(new Vector3d()).negate(),handle.getAngularVelocity(new Vector3d()).negate());
                 dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(level).physicsSystem().updatePose(sub);sub.updateLastPose();
                 var pt=NavigationService.cockpitPosition(sub,cab);
@@ -181,7 +189,7 @@ public final class EngineControlGameTests {
             double y=NavigationService.cockpitPosition(sub,cab).y;
             double applied=shaft.getFCCDebugAppliedForceMagnitude();
             var result=cab.getLastResult();
-            if(t%10==0)com.vicoleagues.sablehorizon.SableHorizon.LOG.info("HYBRID t={} y={} jet={} mass={} total={} count={} vent={}",t,y,applied,
+            if(t%10==0 && shift==0)com.vicoleagues.sablehorizon.SableHorizon.LOG.info("HYBRID t={} y={} jet={} mass={} total={} count={} vent={}",t,y,applied,
                     sub.getMassTracker().getMass(),result==null?0:result.actualForceMag(),cab.claimedCount(),vent.isFCCLinked());
             if(t==100){
                 h.assertTrue(shaft.getFCCMaxThrust()==256,"incorrect shaft capacity");
@@ -196,12 +204,18 @@ public final class EngineControlGameTests {
                 h.assertTrue(vent.isFCCLinked(),"vent lost before removal");
                 level.removeBlock(local.above(),false);
             }
+            if(t==180)
+                com.vicoleagues.sablehorizon.SableHorizon.LOG.info("HYBRID diagnostics t={} at={} body={} active={} cab={} rpm={} max={} linked={} local={} velocity={}",
+                    t,NavigationService.cockpitPosition(sub,cab),handle.isValid(),cab.working,level.getBlockEntity(local)==cab,
+                    motor.getSpeed(),shaft.getFCCMaxThrust(),shaft.isFCCLinked(),local,
+                    handle.isValid()?handle.getLinearVelocity(new Vector3d()):null);
             if(t==180)h.assertTrue(cab.working && cab.claimedCount()==2 && applied>1,"lost surviving mixed engines");
             if(t==260){
+                h.assertTrue(handle.isValid() && Math.abs(NavigationService.cockpitPosition(sub,cab).x-x)<5,"hybrid drifted off stand");
                 h.assertTrue(applied>1 && Math.abs(y-start[0])<.5,"mixed recovery failed");
                 cab.stopCockpit();
                 h.assertTrue(!shaft.isFCCLinked()&&shaft.getFCCDebugAppliedForceMagnitude()==0,"link retained");
-                level.setChunkForced(310,256,false);
+                level.setChunkForced(x>>4,256,false);
                 h.succeed();
             }
         });

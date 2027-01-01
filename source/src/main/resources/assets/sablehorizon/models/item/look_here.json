@@ -1,3 +1,5 @@
 {
-  "parent": "sablehorizon:block/look_here"
+  "parent": "sablehorizon:block/look_here",
+  "gui_light": "front",
+  "ambientocclusion": false
 }

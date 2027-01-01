@@ -1,6 +1,8 @@
 package com.vicoleagues.sablehorizon.cockpit;
 
 import com.vicoleagues.sablehorizon.SableHorizon;
+import com.vicoleagues.sablehorizon.compat.RailIntegration;
+import com.vicoleagues.sablehorizon.compat.RailIntegration.Train;
 import com.vicoleagues.sablehorizon.navigation.NavigationAccess;
 import com.vicoleagues.sablehorizon.navigation.NavigationData;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
@@ -70,6 +72,7 @@ public final class EngineLinker extends Item {
             tag.putUUID("Token", draft.token);
             tag.putUUID("Ship", draft.ship);
             tag.putLong("Cab", draft.cab.asLong());
+            if (draft.railLayout != null) tag.putBoolean("Rail", true);
             if (draft.corner != null) tag.putLong("Corner", draft.corner.asLong());
             tag.putLongArray("Marks", draft.selected.stream().mapToLong(BlockPos::asLong).toArray());
         } else drafts.remove(p);
@@ -113,6 +116,7 @@ public final class EngineLinker extends Item {
         final WeakReference<BlockEntity> cockpit;
         final Map<BlockPos, WeakReference<BlockEntity>> layout = new LinkedHashMap<>();
         final Set<BlockPos> selected = new LinkedHashSet<>();
+        CompoundTag railLayout;
         BlockPos corner;
         Draft(ServerSubLevel sub, BlockEntity cab, Map<BlockPos, BlockEntity> engines) {
             ship = sub.getUniqueId();
@@ -139,13 +143,17 @@ public final class EngineLinker extends Item {
             interact(p, event.getItemStack(), event.getPos());
         } catch (RuntimeException ex) {
             String key = ex.getMessage();
-            if (key == null || !(key.startsWith(PREFIX) || key.startsWith("sablehorizon.engine."))) {
+            if (key == null || !(key.startsWith(PREFIX) || key.startsWith("sablehorizon.rail.") || key.startsWith("sablehorizon.engine."))) {
                 SableHorizon.LOG.warn("Engine selection failed at {}", event.getPos(), ex);
                 key = "sablehorizon.engine.failed";
             }
             p.displayClientMessage(Component.translatable(key).withStyle(ChatFormatting.RED), true);
         }
     }
+    private static boolean enginesOtherCab(java.util.List<BlockEntity> actors,BlockPos pos,BlockEntity lead) {
+        return actors.stream().anyMatch(be -> be instanceof CockpitControl && be!=lead && be.getBlockPos().equals(pos));
+    }
+
     private static void interact(ServerPlayer p, ItemStack stack, BlockPos pos) {
         ServerLevel level = p.serverLevel();
         var sub = NavigationAccess.subAt(level, pos);
@@ -165,40 +173,69 @@ public final class EngineLinker extends Item {
             if (be.isRemoved()) continue;
             actors.add(be);
             if (be instanceof CockpitControl) {
-                if (cab != null) throw error("ship");
+                if (cab != null && (!((CockpitControl)cab).tuning().railway() || !((CockpitControl)be).tuning().railway()))
+                    throw error("ship");
                 cab = be;
             }
         }
+        // A wagon may have no cab of its own. Cross plots only via reciprocal live couplers.
+        Train train = null;
+        if (cab == null || ((CockpitControl)cab).tuning().railway()) {
+            train = RailIntegration.hooks.train(sub);
+            if (train == null || !((CockpitControl)train.cab()).tuning().railway()) throw error("ship");
+            if (enginesOtherCab(actors,pos,train.cab())) throw new IllegalStateException("sablehorizon.rail.standby");
+            cab = train.cab();
+            if (train.bogeys().isEmpty()) throw error("rail_empty");
+        }
         if (!(cab instanceof CockpitControl control)) throw error("ship");
+        boolean rail = train != null;
+        if (rail && !control.tuning().rail().editable(p)) throw error("rail_owner");
+        var root = rail ? train.root() : sub;
         var engines = new LinkedHashMap<BlockPos, BlockEntity>();
-        for (var be : actors) if (control.isEngine(be)) engines.put(be.getBlockPos(), be);
+        if (rail) engines.putAll(train.bogeys());
+        else for (var be : actors) if (control.isEngine(be)) engines.put(be.getBlockPos(), be);
         if (engines.size() > 128) throw error("limit");
         var tag = preview(stack);
         var mode = mode(tag);
         var draft = current(p, tag);
         if (draft == null) {
             if (tag.hasUUID("Token")) throw error("stale");
-            draft = new Draft(sub, cab, engines);
-        } else draft.validate(sub, cab, engines);
+            draft = new Draft(root, cab, engines);
+            if (rail) draft.railLayout = train.signature();
+        } else {
+            draft.validate(root, cab, engines);
+            if (!Objects.equals(draft.railLayout, rail ? train.signature() : null)) throw error("stale");
+        }
 
         boolean atCab = pos.equals(cab.getBlockPos());
         boolean commit = atCab && !p.isShiftKeyDown();
         Component feedback;
         if (commit) {
             if (draft.corner != null) throw error("pending");
-            if (draft.selected.isEmpty()) throw error("empty");
-            var changes = new LinkedHashMap<BlockEntity, Boolean>();
-            int enabled = 0;
-            for (var entry : engines.entrySet()) {
-                boolean selected = draft.selected.contains(entry.getKey());
-                var engine = entry.getValue();
-                boolean before = EngineControlState.enabled(engine);
-                boolean after = selected ? mode != Mode.REMOVE : mode != Mode.ONLY && before;
-                if (after) enabled++;
-                if (before != after || (selected && after)) changes.put(engine, after);
+            if (draft.selected.isEmpty()) throw error(rail ? "rail_pick" : "empty");
+            if (rail) {
+                var drive = control.tuning().rail();
+                var selected = new LinkedHashSet<BlockPos>();
+                if (mode != Mode.ONLY) for (var entry : engines.entrySet())
+                    if (drive.selected(entry.getValue())) selected.add(entry.getKey());
+                if (mode == Mode.REMOVE) selected.removeAll(draft.selected);
+                else selected.addAll(draft.selected);
+                int count = drive.apply(p, train, selected, mode == Mode.ONLY);
+                feedback = msg("rail_done", mode.label(), count, engines.size(), train.cars());
+            } else {
+                var changes = new LinkedHashMap<BlockEntity, Boolean>();
+                int enabled = 0;
+                for (var entry : engines.entrySet()) {
+                    boolean selected = draft.selected.contains(entry.getKey());
+                    var engine = entry.getValue();
+                    boolean before = EngineControlState.enabled(engine);
+                    boolean after = selected ? mode != Mode.REMOVE : mode != Mode.ONLY && before;
+                    if (after) enabled++;
+                    if (before != after || (selected && after)) changes.put(engine, after);
+                }
+                if (!changes.isEmpty()) control.applyEngineGroup(changes);
+                feedback = msg("done", mode.label(), draft.selected.size(), enabled, engines.size());
             }
-            if (!changes.isEmpty()) control.applyEngineGroup(changes);
-            feedback = msg("done", mode.label(), draft.selected.size(), enabled, engines.size());
             draft = null;
         } else if (p.isShiftKeyDown()) {
             if (draft.corner == null && atCab) {
@@ -208,19 +245,25 @@ public final class EngineLinker extends Item {
                 draft.corner = pos.immutable();
                 feedback = msg("first", mode.label());
             } else {
+                if (rail && NavigationAccess.subAt(level, draft.corner) != sub) throw error("rail_box");
                 var box = net.minecraft.world.level.levelgen.structure.BoundingBox.fromCorners(draft.corner, pos);
                 for (var target : engines.keySet()) if (box.isInside(target)) draft.selected.add(target);
+                if (!rail) for(var actor:actors)if(actor instanceof ShaftThruster.Motor motor && !motor.primary()
+                        && box.isInside(motor.getBlockPos()) && engines.containsKey(motor.anchor()))
+                    draft.selected.add(motor.anchor());
                 draft.corner = null;
                 feedback = msg("status", mode.label(), draft.selected.size());
             }
         } else {
-            var engine = control.engineAt(level, pos);
-            if (engine == null || engines.get(engine.getBlockPos()) != engine) throw error("target");
+            var engine = rail ? engines.get(pos) : control.engineAt(level, pos);
+            if (engine == null || engines.get(engine.getBlockPos()) != engine) throw error(rail ? "rail_pick" : "target");
             boolean added = draft.selected.add(engine.getBlockPos());
             if (!added) draft.selected.remove(engine.getBlockPos());
-            feedback = msg(added ? "marked" : "unmarked", mode.label(), draft.selected.size(),
-                    msg(EngineControlState.enabled(engine) ? "on" : "off"));
+            boolean linked = rail ? control.tuning().rail().selected(engine) : EngineControlState.enabled(engine);
+            feedback = msg(added ? "marked" : "unmarked", mode.label(), draft.selected.size(), msg(linked ? "on" : "off"));
         }
+        if (rail && draft != null && draft.corner == null)
+            feedback = msg("rail_status", mode.label(), draft.selected.size(), engines.size(), train.cars());
         sync(p, stack, mode, draft);
         p.displayClientMessage(feedback, true);
         pulse(p, sub, pos, mode, commit);

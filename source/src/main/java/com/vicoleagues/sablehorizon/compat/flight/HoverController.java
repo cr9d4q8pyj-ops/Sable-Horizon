@@ -3,6 +3,7 @@ package com.vicoleagues.sablehorizon.compat.flight;
 
 import com.vicoleagues.sablehorizon.control.PilotTargets;
 import com.vicoleagues.sablehorizon.navigation.NavigationService;
+import com.vicoleagues.sablehorizon.navigation.FlightLimits;
 import com.vicoleagues.sablehorizon.navigation.HoverGuidance;
 import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
@@ -40,7 +41,7 @@ final class HoverController {
     private double observationAge = Double.POSITIVE_INFINITY;
     void motion(Vector3dc velocity) { observedVelocity.set(velocity);observed=true; }
     void target(Vector3dc position,Quaterniondc rotation) { pilot=null; manualKeys=0; guidance.target(position,rotation); }
-    void limits(double speed,double acceleration){this.speed = speed; this.acceleration=acceleration; guidance.limits(speed,acceleration);}
+    void limits(double speed,double acceleration){this.speed = speed; this.acceleration=acceleration; if(speed!=FlightLimits.UNLIMITED)guidance.limits(speed,acceleration);}
     void pid(com.vicoleagues.sablehorizon.navigation.NavigationPidSettings settings){guidance.pid(settings);}
     void compute(ServerSubLevel body,BlockEntity cab,RigidBodyHandle handle,double step,double[] force,double[] torque,
             com.vicoleagues.sablehorizon.navigation.DescentBrake brake, boolean holding, Feedback allocation) {
@@ -48,6 +49,10 @@ final class HoverController {
         Vector3d omega=handle.getAngularVelocity(new Vector3d());
         Vector3d center=body.logicalPose().transformPosition(new Vector3d(body.getMassTracker().getCenterOfMass()));
         Vector3d velocity=omega.cross(new Vector3d(position).sub(center),new Vector3d()).add(handle.getLinearVelocity(new Vector3d()));
+        // In manual MAX keep the setpoint ahead of the actual hull. The allocator still
+        // needs to supply the force. Avoid an unbounded velocity error when turning.
+        double velocityGoal=speed==FlightLimits.UNLIMITED?Math.max(1,velocity.length()+2*acceleration):speed;
+        if(speed==FlightLimits.UNLIMITED)guidance.limits(velocityGoal,acceleration);
         // Calibrate against authoritative tick motion while retaining changes
         // within the current physics tick for faster velocity damping.
         if (observed) {
@@ -83,7 +88,7 @@ final class HoverController {
                     body.getMassTracker().getMass(), body.getMassTracker().getInertiaTensor(), gravity, step, offset);
         } else {
             var desired = com.vicoleagues.sablehorizon.control.PilotInput.velocity(manualKeys, manualForward,
-                    com.vicoleagues.sablehorizon.navigation.HeadingGuidance.upright(body.logicalPose().orientation()), speed);
+                    com.vicoleagues.sablehorizon.navigation.HeadingGuidance.upright(body.logicalPose().orientation()), velocityGoal);
             boolean altitudeHold=Math.abs(desired.y)<1e-8;
             automaticHeight = altitudeHold;
             pilot.update(com.vicoleagues.sablehorizon.control.PilotInput.turn(manualKeys),

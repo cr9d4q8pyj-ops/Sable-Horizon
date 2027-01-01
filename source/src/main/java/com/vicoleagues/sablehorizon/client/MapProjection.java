@@ -14,6 +14,10 @@ public record MapProjection(double cameraX,double cameraZ,double scale,double pi
     public boolean visible(double x,double y,double radius){return x+radius>=0&&x-radius<=width&&y+radius>=0&&y-radius<=height;}
     /** Liang-Barsky clipping against the whole map, including the top and bottom edges. */
     public double[] clip(double x,double y,double dx,double dy){
+        return clip(x,y,dx,dy,width,height);
+    }
+    public static double[] clip(double x,double y,double dx,double dy,double width,double height){
+        if(!Double.isFinite(x+y+dx+dy))return null;
         double[] range={0,1};
         return bound(-dx,x,range)&&bound(dx,width-x,range)&&bound(-dy,y,range)&&bound(dy,height-y,range)?range:null;
     }

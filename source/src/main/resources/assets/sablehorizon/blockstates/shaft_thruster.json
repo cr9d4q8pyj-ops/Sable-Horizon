@@ -1,32 +1,422 @@
 {
   "variants": {
-    "facing=north": {
+    "facing=north,part=0": {
       "model": "sablehorizon:block/shaft_thruster",
       "x": 0,
       "y": 0
     },
-    "facing=east": {
+    "facing=north,part=1": {
+      "model": "sablehorizon:block/shaft_thruster_tile_1",
+      "x": 0,
+      "y": 0
+    },
+    "facing=north,part=2": {
+      "model": "sablehorizon:block/shaft_thruster_tile_2",
+      "x": 0,
+      "y": 0
+    },
+    "facing=north,part=3": {
+      "model": "sablehorizon:block/shaft_thruster_tile_3",
+      "x": 0,
+      "y": 0
+    },
+    "facing=north,part=4": {
+      "model": "sablehorizon:block/shaft_thruster_tile_4",
+      "x": 0,
+      "y": 0
+    },
+    "facing=north,part=5": {
+      "model": "sablehorizon:block/shaft_thruster_tile_5",
+      "x": 0,
+      "y": 0
+    },
+    "facing=north,part=6": {
+      "model": "sablehorizon:block/shaft_thruster_tile_6",
+      "x": 0,
+      "y": 0
+    },
+    "facing=north,part=7": {
+      "model": "sablehorizon:block/shaft_thruster_tile_7",
+      "x": 0,
+      "y": 0
+    },
+    "facing=north,part=8": {
+      "model": "sablehorizon:block/shaft_thruster_tile_8",
+      "x": 0,
+      "y": 0
+    },
+    "facing=north,part=9": {
+      "model": "sablehorizon:block/shaft_thruster_tile_9",
+      "x": 0,
+      "y": 0
+    },
+    "facing=north,part=10": {
+      "model": "sablehorizon:block/shaft_thruster_tile_10",
+      "x": 0,
+      "y": 0
+    },
+    "facing=north,part=11": {
+      "model": "sablehorizon:block/shaft_thruster_tile_11",
+      "x": 0,
+      "y": 0
+    },
+    "facing=north,part=12": {
+      "model": "sablehorizon:block/shaft_thruster_tile_12",
+      "x": 0,
+      "y": 0
+    },
+    "facing=north,part=13": {
+      "model": "sablehorizon:block/shaft_thruster_tile_13",
+      "x": 0,
+      "y": 0
+    },
+    "facing=east,part=0": {
       "model": "sablehorizon:block/shaft_thruster",
       "x": 0,
       "y": 90
     },
-    "facing=south": {
+    "facing=east,part=1": {
+      "model": "sablehorizon:block/shaft_thruster_tile_1",
+      "x": 0,
+      "y": 90
+    },
+    "facing=east,part=2": {
+      "model": "sablehorizon:block/shaft_thruster_tile_2",
+      "x": 0,
+      "y": 90
+    },
+    "facing=east,part=3": {
+      "model": "sablehorizon:block/shaft_thruster_tile_3",
+      "x": 0,
+      "y": 90
+    },
+    "facing=east,part=4": {
+      "model": "sablehorizon:block/shaft_thruster_tile_4",
+      "x": 0,
+      "y": 90
+    },
+    "facing=east,part=5": {
+      "model": "sablehorizon:block/shaft_thruster_tile_5",
+      "x": 0,
+      "y": 90
+    },
+    "facing=east,part=6": {
+      "model": "sablehorizon:block/shaft_thruster_tile_6",
+      "x": 0,
+      "y": 90
+    },
+    "facing=east,part=7": {
+      "model": "sablehorizon:block/shaft_thruster_tile_7",
+      "x": 0,
+      "y": 90
+    },
+    "facing=east,part=8": {
+      "model": "sablehorizon:block/shaft_thruster_tile_8",
+      "x": 0,
+      "y": 90
+    },
+    "facing=east,part=9": {
+      "model": "sablehorizon:block/shaft_thruster_tile_9",
+      "x": 0,
+      "y": 90
+    },
+    "facing=east,part=10": {
+      "model": "sablehorizon:block/shaft_thruster_tile_10",
+      "x": 0,
+      "y": 90
+    },
+    "facing=east,part=11": {
+      "model": "sablehorizon:block/shaft_thruster_tile_11",
+      "x": 0,
+      "y": 90
+    },
+    "facing=east,part=12": {
+      "model": "sablehorizon:block/shaft_thruster_tile_12",
+      "x": 0,
+      "y": 90
+    },
+    "facing=east,part=13": {
+      "model": "sablehorizon:block/shaft_thruster_tile_13",
+      "x": 0,
+      "y": 90
+    },
+    "facing=south,part=0": {
       "model": "sablehorizon:block/shaft_thruster",
       "x": 0,
       "y": 180
     },
-    "facing=west": {
+    "facing=south,part=1": {
+      "model": "sablehorizon:block/shaft_thruster_tile_2",
+      "x": 0,
+      "y": 180
+    },
+    "facing=south,part=2": {
+      "model": "sablehorizon:block/shaft_thruster_tile_1",
+      "x": 0,
+      "y": 180
+    },
+    "facing=south,part=3": {
+      "model": "sablehorizon:block/shaft_thruster_tile_4",
+      "x": 0,
+      "y": 180
+    },
+    "facing=south,part=4": {
+      "model": "sablehorizon:block/shaft_thruster_tile_3",
+      "x": 0,
+      "y": 180
+    },
+    "facing=south,part=5": {
+      "model": "sablehorizon:block/shaft_thruster_tile_7",
+      "x": 0,
+      "y": 180
+    },
+    "facing=south,part=6": {
+      "model": "sablehorizon:block/shaft_thruster_tile_6",
+      "x": 0,
+      "y": 180
+    },
+    "facing=south,part=7": {
+      "model": "sablehorizon:block/shaft_thruster_tile_5",
+      "x": 0,
+      "y": 180
+    },
+    "facing=south,part=8": {
+      "model": "sablehorizon:block/shaft_thruster_tile_10",
+      "x": 0,
+      "y": 180
+    },
+    "facing=south,part=9": {
+      "model": "sablehorizon:block/shaft_thruster_tile_9",
+      "x": 0,
+      "y": 180
+    },
+    "facing=south,part=10": {
+      "model": "sablehorizon:block/shaft_thruster_tile_8",
+      "x": 0,
+      "y": 180
+    },
+    "facing=south,part=11": {
+      "model": "sablehorizon:block/shaft_thruster_tile_13",
+      "x": 0,
+      "y": 180
+    },
+    "facing=south,part=12": {
+      "model": "sablehorizon:block/shaft_thruster_tile_12",
+      "x": 0,
+      "y": 180
+    },
+    "facing=south,part=13": {
+      "model": "sablehorizon:block/shaft_thruster_tile_11",
+      "x": 0,
+      "y": 180
+    },
+    "facing=west,part=0": {
       "model": "sablehorizon:block/shaft_thruster",
       "x": 0,
       "y": 270
     },
-    "facing=up": {
+    "facing=west,part=1": {
+      "model": "sablehorizon:block/shaft_thruster_tile_2",
+      "x": 0,
+      "y": 270
+    },
+    "facing=west,part=2": {
+      "model": "sablehorizon:block/shaft_thruster_tile_1",
+      "x": 0,
+      "y": 270
+    },
+    "facing=west,part=3": {
+      "model": "sablehorizon:block/shaft_thruster_tile_4",
+      "x": 0,
+      "y": 270
+    },
+    "facing=west,part=4": {
+      "model": "sablehorizon:block/shaft_thruster_tile_3",
+      "x": 0,
+      "y": 270
+    },
+    "facing=west,part=5": {
+      "model": "sablehorizon:block/shaft_thruster_tile_7",
+      "x": 0,
+      "y": 270
+    },
+    "facing=west,part=6": {
+      "model": "sablehorizon:block/shaft_thruster_tile_6",
+      "x": 0,
+      "y": 270
+    },
+    "facing=west,part=7": {
+      "model": "sablehorizon:block/shaft_thruster_tile_5",
+      "x": 0,
+      "y": 270
+    },
+    "facing=west,part=8": {
+      "model": "sablehorizon:block/shaft_thruster_tile_10",
+      "x": 0,
+      "y": 270
+    },
+    "facing=west,part=9": {
+      "model": "sablehorizon:block/shaft_thruster_tile_9",
+      "x": 0,
+      "y": 270
+    },
+    "facing=west,part=10": {
+      "model": "sablehorizon:block/shaft_thruster_tile_8",
+      "x": 0,
+      "y": 270
+    },
+    "facing=west,part=11": {
+      "model": "sablehorizon:block/shaft_thruster_tile_13",
+      "x": 0,
+      "y": 270
+    },
+    "facing=west,part=12": {
+      "model": "sablehorizon:block/shaft_thruster_tile_12",
+      "x": 0,
+      "y": 270
+    },
+    "facing=west,part=13": {
+      "model": "sablehorizon:block/shaft_thruster_tile_11",
+      "x": 0,
+      "y": 270
+    },
+    "facing=up,part=0": {
       "model": "sablehorizon:block/shaft_thruster",
       "x": 270,
       "y": 0
     },
-    "facing=down": {
+    "facing=up,part=1": {
+      "model": "sablehorizon:block/shaft_thruster_tile_1",
+      "x": 270,
+      "y": 0
+    },
+    "facing=up,part=2": {
+      "model": "sablehorizon:block/shaft_thruster_tile_2",
+      "x": 270,
+      "y": 0
+    },
+    "facing=up,part=3": {
+      "model": "sablehorizon:block/shaft_thruster_tile_3",
+      "x": 270,
+      "y": 0
+    },
+    "facing=up,part=4": {
+      "model": "sablehorizon:block/shaft_thruster_tile_4",
+      "x": 270,
+      "y": 0
+    },
+    "facing=up,part=5": {
+      "model": "sablehorizon:block/shaft_thruster_tile_5",
+      "x": 270,
+      "y": 0
+    },
+    "facing=up,part=6": {
+      "model": "sablehorizon:block/shaft_thruster_tile_6",
+      "x": 270,
+      "y": 0
+    },
+    "facing=up,part=7": {
+      "model": "sablehorizon:block/shaft_thruster_tile_7",
+      "x": 270,
+      "y": 0
+    },
+    "facing=up,part=8": {
+      "model": "sablehorizon:block/shaft_thruster_tile_8",
+      "x": 270,
+      "y": 0
+    },
+    "facing=up,part=9": {
+      "model": "sablehorizon:block/shaft_thruster_tile_9",
+      "x": 270,
+      "y": 0
+    },
+    "facing=up,part=10": {
+      "model": "sablehorizon:block/shaft_thruster_tile_10",
+      "x": 270,
+      "y": 0
+    },
+    "facing=up,part=11": {
+      "model": "sablehorizon:block/shaft_thruster_tile_11",
+      "x": 270,
+      "y": 0
+    },
+    "facing=up,part=12": {
+      "model": "sablehorizon:block/shaft_thruster_tile_12",
+      "x": 270,
+      "y": 0
+    },
+    "facing=up,part=13": {
+      "model": "sablehorizon:block/shaft_thruster_tile_13",
+      "x": 270,
+      "y": 0
+    },
+    "facing=down,part=0": {
       "model": "sablehorizon:block/shaft_thruster",
+      "x": 90,
+      "y": 0
+    },
+    "facing=down,part=1": {
+      "model": "sablehorizon:block/shaft_thruster_tile_3",
+      "x": 90,
+      "y": 0
+    },
+    "facing=down,part=2": {
+      "model": "sablehorizon:block/shaft_thruster_tile_4",
+      "x": 90,
+      "y": 0
+    },
+    "facing=down,part=3": {
+      "model": "sablehorizon:block/shaft_thruster_tile_1",
+      "x": 90,
+      "y": 0
+    },
+    "facing=down,part=4": {
+      "model": "sablehorizon:block/shaft_thruster_tile_2",
+      "x": 90,
+      "y": 0
+    },
+    "facing=down,part=5": {
+      "model": "sablehorizon:block/shaft_thruster_tile_11",
+      "x": 90,
+      "y": 0
+    },
+    "facing=down,part=6": {
+      "model": "sablehorizon:block/shaft_thruster_tile_12",
+      "x": 90,
+      "y": 0
+    },
+    "facing=down,part=7": {
+      "model": "sablehorizon:block/shaft_thruster_tile_13",
+      "x": 90,
+      "y": 0
+    },
+    "facing=down,part=8": {
+      "model": "sablehorizon:block/shaft_thruster_tile_8",
+      "x": 90,
+      "y": 0
+    },
+    "facing=down,part=9": {
+      "model": "sablehorizon:block/shaft_thruster_tile_9",
+      "x": 90,
+      "y": 0
+    },
+    "facing=down,part=10": {
+      "model": "sablehorizon:block/shaft_thruster_tile_10",
+      "x": 90,
+      "y": 0
+    },
+    "facing=down,part=11": {
+      "model": "sablehorizon:block/shaft_thruster_tile_5",
+      "x": 90,
+      "y": 0
+    },
+    "facing=down,part=12": {
+      "model": "sablehorizon:block/shaft_thruster_tile_6",
+      "x": 90,
+      "y": 0
+    },
+    "facing=down,part=13": {
+      "model": "sablehorizon:block/shaft_thruster_tile_7",
       "x": 90,
       "y": 0
     }

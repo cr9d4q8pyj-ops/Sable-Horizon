@@ -117,6 +117,7 @@ public final class StationArrivals {
 
     private static double restToRest(double distance, double speed, double acceleration) {
         if (distance <= 1e-8) return 0;
+        if(speed==FlightLimits.UNLIMITED)return 2*Math.sqrt(distance/acceleration);
         double rampDistance = speed * speed / acceleration;
         return distance < rampDistance ? 2 * Math.sqrt(distance / acceleration) : distance / speed + speed / acceleration;
     }

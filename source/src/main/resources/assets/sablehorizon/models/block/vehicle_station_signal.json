@@ -1,0 +1,297 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "#atlas",
+    "atlas": "sablehorizon:block/pilot_controls"
+  },
+  "elements": [
+    {
+      "name": "spindle",
+      "from": [
+        3.2,
+        24.8,
+        6.3
+      ],
+      "to": [
+        4.8,
+        26.4,
+        9.7
+      ],
+      "faces": {
+        "north": {
+          "texture": "#atlas",
+          "uv": [
+            5.5,
+            1.5,
+            6.5,
+            2.5
+          ]
+        },
+        "south": {
+          "texture": "#atlas",
+          "uv": [
+            5.5,
+            1.5,
+            6.5,
+            2.5
+          ]
+        },
+        "east": {
+          "texture": "#atlas",
+          "uv": [
+            5.5,
+            1.5,
+            6.5,
+            2.5
+          ]
+        },
+        "west": {
+          "texture": "#atlas",
+          "uv": [
+            5.5,
+            1.5,
+            6.5,
+            2.5
+          ]
+        },
+        "up": {
+          "texture": "#atlas",
+          "uv": [
+            5.5,
+            1.5,
+            6.5,
+            2.5
+          ]
+        },
+        "down": {
+          "texture": "#atlas",
+          "uv": [
+            5.5,
+            1.5,
+            6.5,
+            2.5
+          ]
+        }
+      }
+    },
+    {
+      "name": "spindle_cap",
+      "from": [
+        3.55,
+        25.15,
+        6.2
+      ],
+      "to": [
+        4.45,
+        26.05,
+        9.8
+      ],
+      "faces": {
+        "north": {
+          "texture": "#atlas",
+          "uv": [
+            9.5,
+            1.5,
+            10.5,
+            2.5
+          ]
+        },
+        "south": {
+          "texture": "#atlas",
+          "uv": [
+            9.5,
+            1.5,
+            10.5,
+            2.5
+          ]
+        }
+      }
+    },
+    {
+      "name": "signal_arm",
+      "from": [
+        4.5,
+        24.9,
+        7.4
+      ],
+      "to": [
+        12.4,
+        26.3,
+        8.6
+      ],
+      "faces": {
+        "north": {
+          "texture": "#atlas",
+          "uv": [
+            9.5,
+            5.5,
+            10.5,
+            6.5
+          ]
+        },
+        "south": {
+          "texture": "#atlas",
+          "uv": [
+            9.5,
+            5.5,
+            10.5,
+            6.5
+          ]
+        },
+        "down": {
+          "texture": "#atlas",
+          "uv": [
+            9.5,
+            5.5,
+            10.5,
+            6.5
+          ]
+        },
+        "up": {
+          "texture": "#atlas",
+          "uv": [
+            9.5,
+            5.5,
+            10.5,
+            6.5
+          ]
+        }
+      }
+    },
+    {
+      "name": "stripe_1",
+      "from": [
+        6.25,
+        24.9,
+        7.35
+      ],
+      "to": [
+        7.65,
+        26.3,
+        8.65
+      ],
+      "faces": {
+        "north": {
+          "texture": "#atlas",
+          "uv": [
+            13.5,
+            13.5,
+            14.5,
+            14.5
+          ]
+        },
+        "south": {
+          "texture": "#atlas",
+          "uv": [
+            13.5,
+            13.5,
+            14.5,
+            14.5
+          ]
+        }
+      }
+    },
+    {
+      "name": "stripe_2",
+      "from": [
+        9.35,
+        24.9,
+        7.35
+      ],
+      "to": [
+        10.75,
+        26.3,
+        8.65
+      ],
+      "faces": {
+        "north": {
+          "texture": "#atlas",
+          "uv": [
+            13.5,
+            13.5,
+            14.5,
+            14.5
+          ]
+        },
+        "south": {
+          "texture": "#atlas",
+          "uv": [
+            13.5,
+            13.5,
+            14.5,
+            14.5
+          ]
+        }
+      }
+    },
+    {
+      "name": "bezel",
+      "from": [
+        12.4,
+        24.82,
+        7.25
+      ],
+      "to": [
+        14.85,
+        26.38,
+        8.75
+      ],
+      "faces": {
+        "north": {
+          "texture": "#atlas",
+          "uv": [
+            9.5,
+            1.5,
+            10.5,
+            2.5
+          ]
+        },
+        "south": {
+          "texture": "#atlas",
+          "uv": [
+            9.5,
+            1.5,
+            10.5,
+            2.5
+          ]
+        },
+        "east": {
+          "texture": "#atlas",
+          "uv": [
+            9.5,
+            1.5,
+            10.5,
+            2.5
+          ]
+        },
+        "west": {
+          "texture": "#atlas",
+          "uv": [
+            9.5,
+            1.5,
+            10.5,
+            2.5
+          ]
+        },
+        "up": {
+          "texture": "#atlas",
+          "uv": [
+            9.5,
+            1.5,
+            10.5,
+            2.5
+          ]
+        },
+        "down": {
+          "texture": "#atlas",
+          "uv": [
+            9.5,
+            1.5,
+            10.5,
+            2.5
+          ]
+        }
+      }
+    }
+  ]
+}

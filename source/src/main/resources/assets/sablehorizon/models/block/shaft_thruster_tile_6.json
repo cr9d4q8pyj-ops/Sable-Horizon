@@ -1,0 +1,20 @@
+{
+  "parent": "minecraft:block/block",
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "#atlas",
+    "atlas": "sablehorizon:block/shaft_thruster_atlas"
+  },
+  "elements": [
+    {"name":"casting","from":[0,0,6],"to":[16,16,13],"faces":{"south":{"texture":"#atlas","uv":[0.0,0.0,4.0,4.0]},"down":{"texture":"#atlas","uv":[8.0,0.0,12.0,2.0],"rotation":180}}},
+    {"name":"bearing_plate","from":[2,2,13],"to":[14,14,13.5],"faces":{"south":{"texture":"#atlas","uv":[12.0,0.0,15.0,3.0]},"west":{"texture":"#atlas","uv":[12.0,12.0,12.25,15.0]},"east":{"texture":"#atlas","uv":[12.0,12.0,12.25,15.0]},"down":{"texture":"#atlas","uv":[12.0,12.0,15.0,12.25]},"up":{"texture":"#atlas","uv":[12.0,12.0,15.0,12.25]}}},
+    {"name":"socket","from":[4,4,13.5],"to":[12,12,14],"faces":{"south":{"texture":"#atlas","uv":[11.0,5.0,13.0,7.0]},"west":{"texture":"#atlas","uv":[8.0,8.0,8.25,10.0]},"east":{"texture":"#atlas","uv":[8.0,8.0,8.25,10.0]},"down":{"texture":"#atlas","uv":[8.0,8.0,10.0,8.25]},"up":{"texture":"#atlas","uv":[8.0,8.0,10.0,8.25]}}},
+    {"name":"well","from":[0,0,5.5],"to":[16,16,6],"faces":{"north":{"texture":"#atlas","uv":[5.33333,2.66667,6.66667,4.0]},"down":{"texture":"#atlas","uv":[1.33333,12.0,2.66667,12.25]}}},
+    {"name":"rail","from":[0,0,3.25],"to":[16,2.25,5.5],"faces":{"north":{"texture":"#atlas","uv":[9.05882,2.0,10.94118,3.0],"rotation":180},"down":{"texture":"#atlas","uv":[0.79412,7.0,2.20588,8.0],"rotation":180},"up":{"texture":"#atlas","uv":[13.05882,12.0,14.94118,12.5],"rotation":180}}},
+    {"name":"inspection_slot","from":[2,0.33,3.125],"to":[14,1.92,3.25],"faces":{"north":{"texture":"#atlas","uv":[8.0,3.0,12.0,4.0],"rotation":180}}},
+    {"name":"rolled_lip","from":[3.8726,3.25,0.7025],"to":[12.1274,5.25,5.5],"faces":{"north":{"texture":"#atlas","uv":[4.0,6.0,8.0,7.0],"rotation":180},"up":{"texture":"#atlas","uv":[4.0,4.0,8.0,6.0]},"down":{"texture":"#atlas","uv":[12.0,8.0,14.0,9.25],"rotation":180}},"rotation":{"origin":[8,24,8],"axis":"z","angle":-22.5,"rescale":false}},
+    {"name":"rolled_lip","from":[3.8726,3.25,0.64],"to":[12.1274,5.25,5.5],"faces":{"north":{"texture":"#atlas","uv":[4.0,6.0,8.0,7.0],"rotation":180},"up":{"texture":"#atlas","uv":[4.0,4.0,8.0,6.0]},"down":{"texture":"#atlas","uv":[12.0,8.0,14.0,9.25],"rotation":180}}},
+    {"name":"rolled_lip","from":[3.8726,3.25,0.7025],"to":[12.1274,5.25,5.5],"faces":{"north":{"texture":"#atlas","uv":[4.0,6.0,8.0,7.0],"rotation":180},"up":{"texture":"#atlas","uv":[4.0,4.0,8.0,6.0]},"down":{"texture":"#atlas","uv":[12.0,8.0,14.0,9.25],"rotation":180}},"rotation":{"origin":[8,24,8],"axis":"z","angle":22.5,"rescale":false}},
+    {"name":"clamp","from":[3.4747,1.25,1.05],"to":[12.5253,3.25,5.5],"faces":{"north":{"texture":"#atlas","uv":[4.0,7.0,8.0,8.0],"rotation":180},"down":{"texture":"#atlas","uv":[0.0,7.0,3.0,8.0],"rotation":180}}}
+  ]
+}

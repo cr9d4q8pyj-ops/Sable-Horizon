@@ -1,0 +1,656 @@
+{
+  "parent": "minecraft:block/block",
+  "ambientocclusion": false,
+  "gui_light": "front",
+  "display": {
+    "gui": {
+      "rotation": [
+        32,
+        222,
+        0
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.75,
+        0.75,
+        0.75
+      ]
+    }
+  },
+  "textures": {
+    "particle": "#body",
+    "body": "sablehorizon:block/wing_primer",
+    "nose": "sablehorizon:block/wing_kit_rudder_edge",
+    "flap": "sablehorizon:block/wing_kit_rudder_blade",
+    "side": "sablehorizon:block/wing_cheek",
+    "alloy": "sablehorizon:block/wing_rim",
+    "bearing": "sablehorizon:block/wing_brass",
+    "joint": "sablehorizon:block/wing_hinge"
+  },
+  "elements": [
+    {
+      "name": "Leading lip",
+      "from": [
+        6.75,
+        0,
+        0
+      ],
+      "to": [
+        9.25,
+        16,
+        1
+      ],
+      "faces": {
+        "west": {
+          "texture": "#nose",
+          "uv": [
+            0,
+            0,
+            16,
+            1
+          ],
+          "rotation": 90
+        },
+        "east": {
+          "texture": "#nose",
+          "uv": [
+            0,
+            1,
+            16,
+            0
+          ],
+          "rotation": 270
+        },
+        "down": {
+          "texture": "#side",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "up": {
+          "texture": "#side",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "north": {
+          "texture": "#alloy",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "name": "Leading band",
+      "from": [
+        5.75,
+        0,
+        1
+      ],
+      "to": [
+        10.25,
+        16,
+        4
+      ],
+      "faces": {
+        "west": {
+          "texture": "#nose",
+          "uv": [
+            0,
+            1,
+            16,
+            4
+          ],
+          "rotation": 90
+        },
+        "east": {
+          "texture": "#nose",
+          "uv": [
+            0,
+            4,
+            16,
+            1
+          ],
+          "rotation": 270
+        },
+        "down": {
+          "texture": "#side",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "up": {
+          "texture": "#side",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "north": {
+          "texture": "#alloy",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "name": "Hinge seat",
+      "from": [
+        5.75,
+        0,
+        4
+      ],
+      "to": [
+        10.25,
+        16,
+        4.5
+      ],
+      "faces": {
+        "west": {
+          "texture": "#body",
+          "uv": [
+            0,
+            4,
+            16,
+            4.5
+          ],
+          "rotation": 90
+        },
+        "east": {
+          "texture": "#body",
+          "uv": [
+            0,
+            4.5,
+            16,
+            4
+          ],
+          "rotation": 270
+        },
+        "down": {
+          "texture": "#side",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "up": {
+          "texture": "#side",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#alloy",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "name": "Hinge barrel",
+      "from": [
+        6.35,
+        0,
+        4.5
+      ],
+      "to": [
+        9.65,
+        16,
+        6.15
+      ],
+      "faces": {
+        "west": {
+          "texture": "#joint",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "rotation": 90
+        },
+        "east": {
+          "texture": "#joint",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "rotation": 270
+        },
+        "north": {
+          "texture": "#joint",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#joint",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "name": "Brass collar",
+      "from": [
+        6.0600000000000005,
+        1.5,
+        4.51
+      ],
+      "to": [
+        9.940000000000001,
+        3.5,
+        6.08
+      ],
+      "faces": {
+        "west": {
+          "texture": "#bearing",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "rotation": 90
+        },
+        "east": {
+          "texture": "#bearing",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "rotation": 270
+        },
+        "up": {
+          "texture": "#bearing",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#bearing",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "name": "Brass collar",
+      "from": [
+        6.0600000000000005,
+        12.5,
+        4.51
+      ],
+      "to": [
+        9.940000000000001,
+        14.5,
+        6.08
+      ],
+      "faces": {
+        "west": {
+          "texture": "#bearing",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "rotation": 90
+        },
+        "east": {
+          "texture": "#bearing",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "rotation": 270
+        },
+        "up": {
+          "texture": "#bearing",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#bearing",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "name": "Control surface",
+      "from": [
+        6.449999999999999,
+        0,
+        6
+      ],
+      "to": [
+        9.55,
+        16,
+        13
+      ],
+      "faces": {
+        "west": {
+          "texture": "#flap",
+          "uv": [
+            0,
+            6,
+            16,
+            13
+          ],
+          "rotation": 90
+        },
+        "east": {
+          "texture": "#flap",
+          "uv": [
+            0,
+            13,
+            16,
+            6
+          ],
+          "rotation": 270
+        },
+        "down": {
+          "texture": "#side",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "up": {
+          "texture": "#side",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "north": {
+          "texture": "#alloy",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#alloy",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "name": "Trailing tip",
+      "from": [
+        7.0600000000000005,
+        0,
+        13
+      ],
+      "to": [
+        8.94,
+        16,
+        16
+      ],
+      "faces": {
+        "west": {
+          "texture": "#flap",
+          "uv": [
+            0,
+            13,
+            16,
+            16
+          ],
+          "rotation": 90
+        },
+        "east": {
+          "texture": "#flap",
+          "uv": [
+            0,
+            16,
+            16,
+            13
+          ],
+          "rotation": 270
+        },
+        "down": {
+          "texture": "#side",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "up": {
+          "texture": "#side",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#alloy",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "name": "Hinge cap",
+      "from": [
+        6,
+        0,
+        4.48
+      ],
+      "to": [
+        10,
+        0.35,
+        6.17
+      ],
+      "faces": {
+        "west": {
+          "texture": "#bearing",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "rotation": 90
+        },
+        "east": {
+          "texture": "#bearing",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "rotation": 270
+        },
+        "south": {
+          "texture": "#bearing",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "north": {
+          "texture": "#bearing",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#bearing",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "up": {
+          "texture": "#bearing",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "name": "Hinge cap",
+      "from": [
+        6,
+        15.65,
+        4.48
+      ],
+      "to": [
+        10,
+        16.0,
+        6.17
+      ],
+      "faces": {
+        "west": {
+          "texture": "#bearing",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "rotation": 90
+        },
+        "east": {
+          "texture": "#bearing",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "rotation": 270
+        },
+        "south": {
+          "texture": "#bearing",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "north": {
+          "texture": "#bearing",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#bearing",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "up": {
+          "texture": "#bearing",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    }
+  ]
+}

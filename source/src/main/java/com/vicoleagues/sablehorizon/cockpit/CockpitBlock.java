@@ -41,7 +41,11 @@ public final class CockpitBlock extends BaseEntityBlock implements IRotate, IWre
     public Direction.Axis getRotationAxis(BlockState state) { return Direction.Axis.Y; }
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
         if (level.isClientSide) return null;
-        return createTickerHelper(type, CockpitContent.CAB_ENTITY.get(), (world, pos, current, entity) -> ((CockpitControl) entity).cockpitTick());
+        return createTickerHelper(type, CockpitContent.CAB_ENTITY.get(), (world, pos, current, entity) -> {
+            var control = (CockpitControl) entity;
+            if (control.tuning().railway()) control.tuning().rail().tick(entity);
+            else control.cockpitTick();
+        });
     }
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if(!player.getMainHandItem().isEmpty())return InteractionResult.PASS;
@@ -64,7 +68,10 @@ public final class CockpitBlock extends BaseEntityBlock implements IRotate, IWre
     @Override protected void onRemove(BlockState state,Level level,BlockPos pos,BlockState replacement,boolean moving) {
         if(!state.is(replacement.getBlock())&&level instanceof net.minecraft.server.level.ServerLevel server) {
             var sub=com.vicoleagues.sablehorizon.navigation.NavigationAccess.subAt(server,pos);
-            if(sub!=null)com.vicoleagues.sablehorizon.navigation.NavigationService.unbind(server,sub.getUniqueId());
+            if (level.getBlockEntity(pos) instanceof CockpitControl control && control.tuning().railway()) {
+                control.tuning().rail().reset();
+                if(sub!=null)com.vicoleagues.sablehorizon.navigation.NavigationService.cockpitRemoved(server,sub.getUniqueId());
+            } else if(sub!=null)com.vicoleagues.sablehorizon.navigation.NavigationService.unbind(server,sub.getUniqueId());
         }
         super.onRemove(state,level,pos,replacement,moving);
     }

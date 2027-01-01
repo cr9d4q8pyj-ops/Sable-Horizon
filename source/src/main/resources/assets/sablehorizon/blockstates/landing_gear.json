@@ -1,0 +1,52 @@
+{
+  "variants": {
+    "facing=north,size=small": {
+      "model": "sablehorizon:block/landing_gear_small",
+      "y": 0
+    },
+    "facing=east,size=small": {
+      "model": "sablehorizon:block/landing_gear_small",
+      "y": 90
+    },
+    "facing=south,size=small": {
+      "model": "sablehorizon:block/landing_gear_small",
+      "y": 180
+    },
+    "facing=west,size=small": {
+      "model": "sablehorizon:block/landing_gear_small",
+      "y": 270
+    },
+    "facing=north,size=medium": {
+      "model": "sablehorizon:block/landing_gear",
+      "y": 0
+    },
+    "facing=east,size=medium": {
+      "model": "sablehorizon:block/landing_gear",
+      "y": 90
+    },
+    "facing=south,size=medium": {
+      "model": "sablehorizon:block/landing_gear",
+      "y": 180
+    },
+    "facing=west,size=medium": {
+      "model": "sablehorizon:block/landing_gear",
+      "y": 270
+    },
+    "facing=north,size=large": {
+      "model": "sablehorizon:block/landing_gear_large",
+      "y": 0
+    },
+    "facing=east,size=large": {
+      "model": "sablehorizon:block/landing_gear_large",
+      "y": 90
+    },
+    "facing=south,size=large": {
+      "model": "sablehorizon:block/landing_gear_large",
+      "y": 180
+    },
+    "facing=west,size=large": {
+      "model": "sablehorizon:block/landing_gear_large",
+      "y": 270
+    }
+  }
+}

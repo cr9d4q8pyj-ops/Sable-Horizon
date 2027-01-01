@@ -12,6 +12,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.RedstoneLampBlock;
+import net.minecraft.world.level.block.RepeaterBlock;
 import net.minecraft.world.phys.Vec3;
 import static net.createmod.ponder.api.PonderPalette.*;
 
@@ -169,6 +170,53 @@ final class FlightSchool {
         line("The controller redistributes demand among surviving engines within their limits.");
         show(u.select().position(CAB.east(2)));s.effects().indicateSuccess(CAB.east(2));
         line("Check power on every drive in a mixed setup. Replace missing lift before flying again.");
+    }
+    private void feed(boolean on){
+        for(int x=2;x<=5;x++){
+            s.world().setBlock(new BlockPos(x,1,4),Blocks.REPEATER.defaultBlockState()
+                    .setValue(RepeaterBlock.FACING,Direction.WEST).setValue(RepeaterBlock.POWERED,on),false);
+            s.idle(3);
+        }
+    }
+    void interchange(){
+        begin("interchange","Connecting a train to a departure gate");
+        // Face the screen. The incoming line is on the viewer's left.
+        s.rotateCameraY(180);s.idle(36);
+        var radar=new BlockPos(6,1,4);
+        var lamp=radar.east();
+        show(u.select().position(B));focus(B,GREEN);
+        line("Mark a platform on a Simurail line. The station powers up after a scheduled train stops for one second.");
+        show(u.select().fromTo(6,1,4,6,2,4));focus(radar.above(),BLUE);
+        click(radar.above(),CockpitContent.SCHEDULE.get().getDefaultInstance(),false);
+        line("Put a radar under the airport station. Select Wait for signal at this stop in the flight schedule.");
+        show(u.select().fromTo(2,1,4,5,1,4));
+        s.overlay().showBigLine(GREEN,new Vec3(1.5,2,4.5),new Vec3(6,2,4.5),76);
+        line("Face the radar. Feed a repeater into its left side. Use a straight line of dust and repeaters up to 128 blocks long.");
+        show(u.select().position(radar.south()).add(u.select().position(radar.north())).add(u.select().position(lamp)));
+        feed(true);click(radar.south(),ItemStack.EMPTY,false);focus(radar.south(),GREEN);
+        line("Fit a front button and a rear lever. With the lever off, wait for both vehicles to dock before pressing the button.");
+        s.world().setBlock(lamp,Blocks.REDSTONE_LAMP.defaultBlockState().setValue(RedstoneLampBlock.LIT,true),false);
+        focus(lamp,GREEN);s.effects().indicateSuccess(lamp);
+        line("Passengers have 25 seconds to board. The right lamp grants permission. The runway must still be clear.");
+        feed(false);s.world().setBlock(lamp,Blocks.REDSTONE_LAMP.defaultBlockState(),false);focus(radar.west(),RED);
+        line("A broken line before the takeoff roll cancels clearance. Restore the connection and confirm again.");
+        s.rotateCameraY(160);s.idle(32);click(radar.north(),ItemStack.EMPTY,false);focus(radar.north(),BLUE);
+        line("Switch on the rear lever for direct operation. A train arrival grants permission immediately, without boarding time.");
+    }
+    void limits(){
+        begin("limits","Full power and automatic braking");
+        show(hull());focus(CAB,BLUE);click(CAB,ItemStack.EMPTY,false);
+        line("Open the cockpit. Use driving settings under consist and speed for trains, or flight settings for aircraft.");
+        focus(CAB.west(),GREEN);focus(CAB.east(),GREEN);
+        line("Select MAX and save. Power and drag determine straight-line speed. Enter a number to restore a limit.");
+        s.overlay().showBigLine(GREEN,new Vec3(1,1,6),new Vec3(6,1,6),76);
+        s.overlay().showBigLine(RED,new Vec3(6,1,6),new Vec3(7,1,5),76);
+        s.overlay().showBigLine(GREEN,new Vec3(7,1,5),new Vec3(7,1,2),76);
+        line("Automatic trains brake for the actual track and axle limits. They accelerate again as the rear clears the bend.");
+        show(u.select().position(CAB.north()));focus(CAB.north(),BLUE);
+        line("Planes slow before turns and approaches while keeping enough lift. In pilot cruise, V toggles MAX by default.");
+        click(CAB,CockpitContent.SCHEDULE.get().getDefaultInstance(),false);
+        line("Airships slow according to available distance and braking authority. Set individual leg speeds to fine-tune an approach.");
     }
     void tuning(){
         begin("tuning","Tuning the cockpit");

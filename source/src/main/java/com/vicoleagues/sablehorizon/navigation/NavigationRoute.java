@@ -12,6 +12,7 @@ import net.minecraft.world.item.component.CustomData;
 
 /** Immutable, bounded route snapshot. Stations are referenced by UUID, never by name. */
 public record NavigationRoute(List<Stop> stops, int cruiseHeight,double maxSpeed,double maxAcceleration,NavigationPidSettings pid) {
+    private static final int SCHEDULE_SCHEMA = 6;
     public static final int MAX_STOPS = 32, MAX_WAIT_TICKS = 12000;
     public static final int DEFAULT_CRUISE_HEIGHT=128, MIN_CRUISE_HEIGHT=-2032, MAX_CRUISE_HEIGHT=2031;
     public static final NavigationRoute EMPTY = new NavigationRoute(List.of());
@@ -23,9 +24,10 @@ public record NavigationRoute(List<Stop> stops, int cruiseHeight,double maxSpeed
         public Stop {
             if(station==null||waitTicks<0||waitTicks>MAX_WAIT_TICKS)throw new IllegalArgumentException("无效停站时间");
             if(height!=null&&(height<MIN_CRUISE_HEIGHT||height>MAX_CRUISE_HEIGHT))throw new IllegalArgumentException("航段高度超出范围");
-            if(speed!=null&&(!Double.isFinite(speed)||speed<FlightLimits.MIN_SPEED||speed>FlightLimits.MAX_SPEED))throw new IllegalArgumentException("航段速度超出范围");
+            if(speed!=null&&!FlightLimits.valid(speed))throw new IllegalArgumentException("航段速度超出范围");
             if(waypoint&&(waitForSignal||waitTicks!=0))throw new IllegalArgumentException("途经点不设置停站条件");
         }
+        private Stop timetableEntry(){return new Stop(station,waitTicks,waypoint,waitForSignal,null,null);}
         public Stop withWait(int ticks){return new Stop(station,ticks,waypoint,waitForSignal,height,speed);}
         public CompoundTag save(){
             var row=new CompoundTag();row.putUUID("Station",station);row.putInt("Wait",waitTicks);
@@ -64,13 +66,58 @@ public record NavigationRoute(List<Stop> stops, int cruiseHeight,double maxSpeed
                 tag.contains("MaxAcceleration")?tag.getDouble("MaxAcceleration"):FlightLimits.DEFAULT_ACCELERATION,
                 NavigationPidSettings.load(tag.getCompound("Pid")));
     }
+    private static CompoundTag itemTag(ItemStack stack) {
+        return stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag().getCompound("HorizonRoute");
+    }
+    private static boolean legacy(CompoundTag tag) {
+        if (tag.getInt("Schema") >= SCHEDULE_SCHEMA || !tag.contains("Stops",Tag.TAG_LIST)) return false;
+        if (!tag.getList("Stops",Tag.TAG_COMPOUND).isEmpty()) return true;
+        // Pre-6 clients wrote a complete Y=128 profile just by opening an unused schedule.
+        // A genuinely customized empty template must still migrate with its settings intact.
+        try { return !load(tag).equals(EMPTY); }
+        catch (RuntimeException invalid) { return true; }
+    }
+    static boolean automaticHeight(ItemStack stack) {
+        var tag=itemTag(stack);
+        return !legacy(tag) || !tag.contains("CruiseY",Tag.TAG_INT);
+    }
     public static NavigationRoute fromItem(ItemStack stack) {
-        var data = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
-        try { return load(data.getCompound("HorizonRoute")); } catch (RuntimeException invalid) { return EMPTY; }
+        var tag=itemTag(stack);
+        try {
+            if (legacy(tag)) return load(tag);
+            // New timetables contain no flight controls, including when read from externally supplied NBT.
+            var rows=tag.getList("Stops",Tag.TAG_COMPOUND);
+            if(rows.size()>MAX_STOPS)return EMPTY;
+            var stops=new ArrayList<Stop>();
+            for(int i=0;i<rows.size();i++){
+                var row=rows.getCompound(i);
+                stops.add(new Stop(row.getUUID("Station"),row.getInt("Wait"),row.getBoolean("Waypoint"),
+                        row.getBoolean("WaitForSignal"),null,null));
+            }
+            return new NavigationRoute(stops);
+        } catch (RuntimeException invalid) { return EMPTY; }
+    }
+    /** Derive the initial altitude from the actual runways at bind time, never from an empty book. */
+    public static NavigationRoute fromItem(ItemStack stack,NavigationData data) {
+        var route=fromItem(stack);
+        return automaticHeight(stack) ? ModeRules.editedRoute(data,route.withStops(List.of()),route.stops()) : route;
     }
     public static void toItem(ItemStack stack, NavigationRoute route) {
         var data = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
-        data.put("HorizonRoute", route.save());
+        var previous = data.getCompound("HorizonRoute");
+        // Preserve the original settings on legacy books for migration to a previously unused cockpit.
+        // Viewing or editing the stops must neither invent a cruise altitude nor change an old one.
+        boolean preserve = legacy(previous);
+        var saved = preserve ? previous : new CompoundTag();
+        var rows = new ListTag();
+        if (preserve) {
+            for (var stop : route.stops()) rows.add(stop.save());
+        } else {
+            saved.putInt("Schema",SCHEDULE_SCHEMA);
+            for (var stop : route.stops()) rows.add(stop.timetableEntry().save());
+        }
+        saved.put("Stops",rows);
+        data.put("HorizonRoute",saved);
         if (!data.hasUUID("HorizonSchedule")) data.putUUID("HorizonSchedule", UUID.randomUUID());
         stack.set(DataComponents.CUSTOM_DATA, CustomData.of(data));
     }

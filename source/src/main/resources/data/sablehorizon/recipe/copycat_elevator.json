@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "redstone",
+  "ingredients": [
+    {
+      "item": "sablehorizon:elevator"
+    },
+    {
+      "item": "create:copycat_panel"
+    }
+  ],
+  "result": {
+    "id": "sablehorizon:copycat_elevator",
+    "count": 1
+  }
+}

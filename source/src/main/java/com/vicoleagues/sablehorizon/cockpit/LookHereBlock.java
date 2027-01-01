@@ -31,6 +31,18 @@ public final class LookHereBlock extends BaseEntityBlock implements IWrenchable 
     @Override protected BlockState mirror(BlockState state,Mirror mirror){return state.rotate(mirror.getRotation(state.getValue(FACING)));}
     @Override public BlockState getRotatedBlockState(BlockState state,Direction face){return state.setValue(FACING,state.getValue(FACING).getClockWise());}
     @Override protected VoxelShape getShape(BlockState state,BlockGetter level,BlockPos pos,CollisionContext context){return state.getValue(FACING).getAxis()==Direction.Axis.X?EW:NS;}
+    private void invalidate(Level level,BlockPos pos){
+        if(level instanceof net.minecraft.server.level.ServerLevel server)
+            NativeEngine.Layout.invalidate(com.vicoleagues.sablehorizon.navigation.NavigationAccess.subAt(server,pos));
+    }
+    @Override public void onRemove(BlockState from,Level level,BlockPos pos,BlockState to,boolean moving){
+        super.onRemove(from,level,pos,to,moving);
+        if(from!=to)invalidate(level,pos);
+    }
+    @Override public void onPlace(BlockState state,Level level,BlockPos pos,BlockState old,boolean moving){
+        super.onPlace(state,level,pos,old,moving);
+        if(old!=state)invalidate(level,pos);
+    }
     @Override public RenderShape getRenderShape(BlockState state){return RenderShape.MODEL;}
     @Override public BlockEntity newBlockEntity(BlockPos pos,BlockState state){return CockpitContent.LOOK_ENTITY.get().create(pos,state);}
     @Override protected InteractionResult useWithoutItem(BlockState state,Level level,BlockPos pos,Player player,BlockHitResult hit){

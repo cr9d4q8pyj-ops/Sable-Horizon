@@ -20,7 +20,11 @@ shutil.copytree(root / "source", stage / "source")
 shutil.copytree(root / "dependencies", stage / "dependencies", dirs_exist_ok=True)
 if (stage / "runtime").is_symlink():
     (stage / "runtime").unlink()
-shutil.copytree(root / "runtime", stage / "runtime", dirs_exist_ok=True)
+if (root / "runtime").is_dir():
+    shutil.copytree(root / "runtime", stage / "runtime", dirs_exist_ok=True)
+else:
+    # A fresh public source checkout contains no game instances or saves.
+    (stage / "runtime").mkdir(exist_ok=True)
 if "runGameTestServer" in os.sys.argv[1:] and "-PfreshGameTests" in os.sys.argv[1:]:
     # Only disposable staging worlds: failed runs may leave valid saved bindings
     # which would otherwise auto-restore and consume the next run's retention limit.
@@ -50,12 +54,31 @@ if "GRADLE_USER_HOME" in environment:
         (isolated / ".seeded").touch()
     environment["GRADLE_USER_HOME"] = str(isolated)
 command = [str(stage / "source/gradlew"), "--project-cache-dir", str(stage / ".cache"), *os.sys.argv[1:]]
+
+# A staging directory survives version changes. Copy this build's JARs back
+# without reviving retired releases or removing the previous workspace build.
+properties = (stage / "source/gradle.properties").read_text()
+version = re.search(r"^mod_version\s*=\s*(\S+)", properties, re.M)
+current = version[1] if version else None
+for argument in os.sys.argv[1:]:
+    if argument.startswith("-Pmod_version="):
+        current = argument.split("=", 1)[1]
+
+def skip_other_builds(directory, names):
+    path = Path(directory)
+    if not current or path not in (stage / "artifacts/dist", stage / "artifacts/build/libs"):
+        return []
+    return [name for name in names
+            if re.fullmatch(r"sablehorizon-(?:standalone-)?1\.21\.1-.*\.jar", name)
+            and not name.endswith((f"1.21.1-{current}.jar", f"1.21.1-{current}-sources.jar"))]
+
 try:
     started = time.time()
     result = subprocess.run(command, cwd=stage / "source", env=environment)
 finally:
     if (stage / "artifacts").exists():
-        shutil.copytree(stage / "artifacts", root / "artifacts", dirs_exist_ok=True)
+        shutil.copytree(stage / "artifacts", root / "artifacts", dirs_exist_ok=True,
+                        ignore=skip_other_builds)
     if (stage / "runtime").exists():
         shutil.copytree(stage / "runtime", root / "runtime", dirs_exist_ok=True)
 code = result.returncode

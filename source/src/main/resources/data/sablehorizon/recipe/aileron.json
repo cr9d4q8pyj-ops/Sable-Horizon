@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "WA",
+    " S"
+  ],
+  "key": {
+    "W": {
+      "item": "sablehorizon:airfoil"
+    },
+    "A": {
+      "item": "create:andesite_alloy"
+    },
+    "S": {
+      "item": "create:shaft"
+    }
+  },
+  "result": {
+    "id": "sablehorizon:aileron",
+    "count": 1
+  }
+}

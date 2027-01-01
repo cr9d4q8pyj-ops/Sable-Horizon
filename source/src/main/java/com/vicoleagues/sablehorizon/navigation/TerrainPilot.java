@@ -14,6 +14,8 @@ public final class TerrainPilot {
     private int leg=-1, raised;
     private long nextScan;
     private Scan scan;
+    private double scanX,scanZ,surveyed;
+    private boolean reachedGoal;
     private Vector3d brake;
     private boolean landed;
     private FlightLeg.Phase phase;
@@ -83,6 +85,40 @@ public final class TerrainPilot {
         return new Scan(high,low,Double.isInfinite(unknown),solid,false,live,unknown);
     }
 
+    // Split a long diagonal into narrow swept capsules. This bounds both height samples
+    // and chunks touched per query. If the budget runs out the known length, never the
+    // selected speed, is the boundary of the movement authority.
+    private Scan forward(ServerLevel level,Vector3d point,double dx,double dz,double radius,double look){
+        scanX=point.x;scanZ=point.z;surveyed=0;reachedGoal=false;
+        double distance=Math.hypot(dx,dz);
+        double along=Math.min(look,distance);
+        int high=Integer.MIN_VALUE,low=Integer.MAX_VALUE;
+        boolean live=true;
+        long budget=65536;
+        // Short craft have room for a longer sweep within the same sample budget.
+        int stride=(int)Math.min(112,Math.floor((7900-Math.PI*Math.pow(radius+1.5,2))/(2*radius+3)));
+        if(stride<1)return LIMIT;
+        double ux=dx/Math.max(.0001,distance),uz=dz/Math.max(.0001,distance);
+        do {
+            double span=Math.min(stride,along-surveyed);
+            long cost=(long)Math.ceil(Math.PI*Math.pow(radius+1.5,2)+(2*radius+3)*span);
+            if(budget<cost)break;
+            budget-=cost;
+            double x=point.x+ux*surveyed,z=point.z+uz*surveyed,a=span*ux,b=span*uz;
+            var slice=corridor(level,x-radius+Math.min(0,a),x+radius+Math.max(0,a),
+                    z-radius+Math.min(0,b),z+radius+Math.max(0,b),false,x,z,a,b,radius);
+            if(slice.overBudget())return LIMIT;
+            high=Math.max(high,slice.high());low=Math.min(low,slice.low());live&=slice.live();
+            if(!slice.complete()){
+                surveyed+=Math.min(span,slice.knownDistance());
+                return new Scan(high,low,false,true,false,live,surveyed);
+            }
+            surveyed+=span;
+        }while(surveyed<along);
+        reachedGoal=surveyed>=distance;
+        return new Scan(high,low,true,true,false,live,Double.POSITIVE_INFINITY);
+    }
+
     void plan(ServerLevel level,NavigationData.Binding b,BoundingBox3dc box,Vector3d point,Vector3d goal,boolean queue) {
         if(leg!=b.next||waiting!=queue){reset();leg=b.next;waiting=queue;}
         var current=b.flight.phase();
@@ -92,9 +128,10 @@ public final class TerrainPilot {
         cruise=Math.max(base,raised);
         landing=contact=blocked=false;
         double below=point.y-box.minY(),above=box.maxY()-point.y;
-        double acceleration=Math.min(5,b.route.maxAcceleration());
-        double maxV=Math.min(b.route.maxSpeed(b.next),Math.sqrt(48*acceleration));
-        double look=Math.min(48,Math.max(12,Math.max(maxV,b.speed)*.8+Math.pow(Math.max(maxV,b.speed),2)/(2*acceleration)+4));
+        double acceleration=b.route.maxAcceleration();
+        double request=b.route.maxSpeed(b.next);
+        double maxV=AirshipSpeed.command(request,b.speed,acceleration);
+        double look=AirshipSpeed.horizon(request,b.speed,acceleration);
         if(scan==null||level.getGameTime()>=nextScan){
             int interval=descent?2:4;
             long now=level.getGameTime();
@@ -104,23 +141,23 @@ public final class TerrainPilot {
                 // Ignore numerical noise on the exact edges of a block-aligned hull.
                 scan=scan(level,box.minX()+dx+.05,box.maxX()+dx-.05,box.minZ()+dz+.05,box.maxZ()+dz-.05,true);
             }else{
-                double scale=Math.min(1,look/Math.max(.01,Math.hypot(dx,dz)));
                 double rx=Math.max(point.x-box.minX(),box.maxX()-point.x);
                 double rz=Math.max(point.z-box.minZ(),box.maxZ()-point.z);
                 double radius=Math.hypot(rx,rz)+.6;
-                scan=corridor(level,point.x-radius+Math.min(0,dx*scale),point.x+radius+Math.max(0,dx*scale),
-                        point.z-radius+Math.min(0,dz*scale),point.z+radius+Math.max(0,dz*scale),false,point.x,point.z,dx*scale,dz*scale,radius);
+                scan=forward(level,point,dx,dz,radius,look);
             }
         }
-        limit=maxV;
+        limit=queue?Math.min(maxV,8):maxV;
+        if(!descent && !reachedGoal){
+            double left=surveyed-Math.hypot(point.x-scanX,point.z-scanZ);
+            limit=Math.min(limit,AirshipSpeed.safe(left,acceleration));
+        }
         stopReason="TERRAIN_BLOCKED";
         if(scan.overBudget()){
             blocked=true;stopReason="TERRAIN_LIMIT";
         }else if(!scan.complete()){
-            // Reserve one scan interval, controller latency and a braking margin.
-            double free=scan.knownDistance()-3;
-            limit=Math.min(limit,Math.sqrt(.64*acceleration*acceleration+2*acceleration*Math.max(0,free))-.8*acceleration);
-            if(descent||limit<.5||b.speed>limit+.15){
+            // The last completed slice may be used while the next heightmap loads.
+            if(descent||limit<Math.min(.5,maxV)||b.speed>limit+.15){
                 blocked=true;stopReason="TERRAIN_PENDING";
             }
         }
@@ -156,9 +193,8 @@ public final class TerrainPilot {
             b.status=blocked?stopReason:"AVOIDING_TERRAIN";
             control.navigateTo(brake,b.orientation);return true;
         }
-        double speed=Math.min(limit,b.route.maxSpeed(b.next));
+        double speed=limit;
         if(landing)speed=Math.min(speed,clearance<1.6?.38:Math.min(2,Math.sqrt(Math.max(.1,clearance)*.8)));
-        else if(scan.high()!=Integer.MIN_VALUE)speed=Math.min(speed,Math.sqrt(48*Math.min(5,b.route.maxAcceleration())));
         control.configureNavigation(Math.max(.1,speed),b.route.maxAcceleration());
         return false;
     }

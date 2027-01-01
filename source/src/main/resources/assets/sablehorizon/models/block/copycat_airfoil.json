@@ -1,0 +1,1858 @@
+{
+  "parent": "minecraft:block/block",
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "#body",
+    "body": "sablehorizon:block/wing_primer",
+    "nose": "sablehorizon:block/wing_kit_airfoil_edge",
+    "flap": "sablehorizon:block/wing_airfoil_blade",
+    "side": "sablehorizon:block/wing_cheek",
+    "alloy": "sablehorizon:block/wing_rim",
+    "bearing": "sablehorizon:block/wing_brass",
+    "joint": "sablehorizon:block/wing_hinge",
+    "rib": "sablehorizon:block/wing_stack_rib",
+    "stream": "sablehorizon:block/wing_stack_airfoil"
+  },
+  "elements": [
+    {
+      "name": "Leading lip",
+      "from": [
+        0,
+        6.75,
+        0
+      ],
+      "to": [
+        16,
+        9.25,
+        1
+      ],
+      "faces": {
+        "up": {
+          "texture": "#nose",
+          "tintindex": 32897,
+          "uv": [
+            0,
+            0,
+            16,
+            1
+          ]
+        },
+        "down": {
+          "texture": "#nose",
+          "tintindex": 32897,
+          "uv": [
+            0,
+            1,
+            16,
+            0
+          ]
+        },
+        "west": {
+          "texture": "#side",
+          "tintindex": 41089,
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#side",
+          "tintindex": 49281,
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "north": {
+          "texture": "#alloy",
+          "tintindex": 32897,
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "name": "Leading band",
+      "from": [
+        0,
+        5.75,
+        1
+      ],
+      "to": [
+        16,
+        10.25,
+        4
+      ],
+      "faces": {
+        "up": {
+          "texture": "#nose",
+          "tintindex": 32897,
+          "uv": [
+            0,
+            1,
+            16,
+            4
+          ]
+        },
+        "down": {
+          "texture": "#nose",
+          "tintindex": 32897,
+          "uv": [
+            0,
+            4,
+            16,
+            1
+          ]
+        },
+        "west": {
+          "texture": "#side",
+          "tintindex": 41089,
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#side",
+          "tintindex": 49281,
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "north": {
+          "texture": "#alloy",
+          "tintindex": 32897,
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "name": "Internal nose",
+      "from": [
+        0,
+        5.75,
+        0
+      ],
+      "to": [
+        16,
+        10.25,
+        4
+      ],
+      "faces": {
+        "up": {
+          "texture": "#body",
+          "tintindex": 32898,
+          "uv": [
+            0,
+            0,
+            16,
+            4
+          ]
+        },
+        "down": {
+          "texture": "#body",
+          "tintindex": 32898,
+          "uv": [
+            0,
+            4,
+            16,
+            0
+          ]
+        },
+        "west": {
+          "texture": "#side",
+          "tintindex": 41090,
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#side",
+          "tintindex": 49282,
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "name": "Spar",
+      "from": [
+        0,
+        5.75,
+        4
+      ],
+      "to": [
+        16,
+        10.25,
+        11
+      ],
+      "faces": {
+        "up": {
+          "texture": "#body",
+          "tintindex": 32896,
+          "uv": [
+            0,
+            4,
+            16,
+            11
+          ]
+        },
+        "down": {
+          "texture": "#body",
+          "tintindex": 32896,
+          "uv": [
+            0,
+            11,
+            16,
+            4
+          ]
+        },
+        "west": {
+          "texture": "#side",
+          "tintindex": 41088,
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#side",
+          "tintindex": 49280,
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "name": "Internal tail",
+      "from": [
+        0,
+        5.75,
+        11
+      ],
+      "to": [
+        16,
+        10.25,
+        16
+      ],
+      "faces": {
+        "up": {
+          "texture": "#body",
+          "tintindex": 32904,
+          "uv": [
+            0,
+            11,
+            16,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#body",
+          "tintindex": 32904,
+          "uv": [
+            0,
+            16,
+            16,
+            11
+          ]
+        },
+        "west": {
+          "texture": "#side",
+          "tintindex": 41096,
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#side",
+          "tintindex": 49288,
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "name": "Taper",
+      "from": [
+        0,
+        6.35,
+        11
+      ],
+      "to": [
+        16,
+        9.65,
+        14.75
+      ],
+      "faces": {
+        "up": {
+          "texture": "#nose",
+          "tintindex": 32900,
+          "uv": [
+            0,
+            11,
+            16,
+            14.75
+          ]
+        },
+        "down": {
+          "texture": "#nose",
+          "tintindex": 32900,
+          "uv": [
+            0,
+            14.75,
+            16,
+            11
+          ]
+        },
+        "west": {
+          "texture": "#side",
+          "tintindex": 41092,
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#side",
+          "tintindex": 49284,
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#alloy",
+          "tintindex": 32900,
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "name": "Trailing lip",
+      "from": [
+        0,
+        7,
+        14.75
+      ],
+      "to": [
+        16,
+        9,
+        16
+      ],
+      "faces": {
+        "up": {
+          "texture": "#alloy",
+          "tintindex": 32900,
+          "uv": [
+            0,
+            14.75,
+            16,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#alloy",
+          "tintindex": 32900,
+          "uv": [
+            0,
+            16,
+            16,
+            14.75
+          ]
+        },
+        "west": {
+          "texture": "#side",
+          "tintindex": 41092,
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#side",
+          "tintindex": 49284,
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#alloy",
+          "tintindex": 32900,
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "name": "Spar shoulder",
+      "from": [
+        0,
+        5.75,
+        10.9
+      ],
+      "to": [
+        16,
+        10.25,
+        11
+      ],
+      "faces": {
+        "south": {
+          "texture": "#alloy",
+          "tintindex": 32900,
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "name": "Step closure",
+      "from": [
+        0,
+        5.75,
+        0
+      ],
+      "to": [
+        16,
+        10.25,
+        1.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#alloy",
+          "tintindex": 295040,
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "name": "Top lip",
+      "from": [
+        0,
+        10.25,
+        0
+      ],
+      "to": [
+        16,
+        11,
+        1.5
+      ],
+      "faces": {
+        "up": {
+          "texture": "#body",
+          "tintindex": 1081472,
+          "uv": [
+            0,
+            0,
+            16,
+            1.5
+          ]
+        },
+        "north": {
+          "texture": "#alloy",
+          "tintindex": 1081472,
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#alloy",
+          "tintindex": 1081472,
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#side",
+          "tintindex": 1081472,
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#side",
+          "tintindex": 1081472,
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "name": "Bottom lip",
+      "from": [
+        0,
+        5,
+        0
+      ],
+      "to": [
+        16,
+        5.75,
+        1.5
+      ],
+      "faces": {
+        "down": {
+          "texture": "#body",
+          "tintindex": 2130048,
+          "uv": [
+            0,
+            1.5,
+            16,
+            0
+          ]
+        },
+        "north": {
+          "texture": "#alloy",
+          "tintindex": 2130048,
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#alloy",
+          "tintindex": 2130048,
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#side",
+          "tintindex": 2130048,
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#side",
+          "tintindex": 2130048,
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "name": "Step closure",
+      "from": [
+        0,
+        5.75,
+        14.5
+      ],
+      "to": [
+        16,
+        10.25,
+        16
+      ],
+      "faces": {
+        "south": {
+          "texture": "#alloy",
+          "tintindex": 557184,
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "name": "Top lip",
+      "from": [
+        0,
+        10.25,
+        14.5
+      ],
+      "to": [
+        16,
+        11,
+        16
+      ],
+      "faces": {
+        "up": {
+          "texture": "#body",
+          "tintindex": 4227200,
+          "uv": [
+            0,
+            14.5,
+            16,
+            16
+          ]
+        },
+        "north": {
+          "texture": "#alloy",
+          "tintindex": 4227200,
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#alloy",
+          "tintindex": 4227200,
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#side",
+          "tintindex": 4227200,
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#side",
+          "tintindex": 4227200,
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "name": "Bottom lip",
+      "from": [
+        0,
+        5,
+        14.5
+      ],
+      "to": [
+        16,
+        5.75,
+        16
+      ],
+      "faces": {
+        "down": {
+          "texture": "#body",
+          "tintindex": 8421504,
+          "uv": [
+            0,
+            16,
+            16,
+            14.5
+          ]
+        },
+        "north": {
+          "texture": "#alloy",
+          "tintindex": 8421504,
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#alloy",
+          "tintindex": 8421504,
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#side",
+          "tintindex": 8421504,
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#side",
+          "tintindex": 8421504,
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "name": "Lower leading lip",
+      "from": [
+        0,
+        11.75,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        1
+      ],
+      "faces": {
+        "down": {
+          "texture": "#stream",
+          "tintindex": 65665,
+          "uv": [
+            0,
+            1,
+            16,
+            0
+          ]
+        },
+        "west": {
+          "texture": "#rib",
+          "tintindex": 73857,
+          "uv": [
+            0,
+            8,
+            16,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#rib",
+          "tintindex": 82049,
+          "uv": [
+            0,
+            8,
+            16,
+            16
+          ]
+        },
+        "north": {
+          "texture": "#rib",
+          "tintindex": 65665,
+          "uv": [
+            0,
+            8,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "name": "Lower leading bevel",
+      "from": [
+        0,
+        10.75,
+        1
+      ],
+      "to": [
+        16,
+        16,
+        2
+      ],
+      "faces": {
+        "down": {
+          "texture": "#stream",
+          "tintindex": 65665,
+          "uv": [
+            0,
+            2,
+            16,
+            1
+          ]
+        },
+        "west": {
+          "texture": "#rib",
+          "tintindex": 73857,
+          "uv": [
+            0,
+            8,
+            16,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#rib",
+          "tintindex": 82049,
+          "uv": [
+            0,
+            8,
+            16,
+            16
+          ]
+        },
+        "north": {
+          "texture": "#rib",
+          "tintindex": 65665,
+          "uv": [
+            0,
+            8,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "name": "Lower leading band",
+      "from": [
+        0,
+        10,
+        2
+      ],
+      "to": [
+        16,
+        16,
+        4
+      ],
+      "faces": {
+        "down": {
+          "texture": "#stream",
+          "tintindex": 65665,
+          "uv": [
+            0,
+            4,
+            16,
+            2
+          ]
+        },
+        "west": {
+          "texture": "#rib",
+          "tintindex": 73857,
+          "uv": [
+            0,
+            8,
+            16,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#rib",
+          "tintindex": 82049,
+          "uv": [
+            0,
+            8,
+            16,
+            16
+          ]
+        },
+        "north": {
+          "texture": "#rib",
+          "tintindex": 65665,
+          "uv": [
+            0,
+            8,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "name": "Lower internal nose",
+      "from": [
+        0,
+        10,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        4
+      ],
+      "faces": {
+        "down": {
+          "texture": "#body",
+          "tintindex": 65666,
+          "uv": [
+            0,
+            4,
+            16,
+            0
+          ]
+        },
+        "west": {
+          "texture": "#rib",
+          "tintindex": 73858,
+          "uv": [
+            0,
+            8,
+            16,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#rib",
+          "tintindex": 82050,
+          "uv": [
+            0,
+            8,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "name": "Lower front shoulder",
+      "from": [
+        0,
+        10,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        0.1
+      ],
+      "faces": {
+        "north": {
+          "texture": "#rib",
+          "tintindex": 327808,
+          "uv": [
+            0,
+            8,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "name": "Lower rear shoulder",
+      "from": [
+        0,
+        10,
+        15.9
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "south": {
+          "texture": "#rib",
+          "tintindex": 589952,
+          "uv": [
+            0,
+            8,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "name": "Lower spar",
+      "from": [
+        0,
+        10,
+        4
+      ],
+      "to": [
+        16,
+        16,
+        11
+      ],
+      "faces": {
+        "down": {
+          "texture": "#body",
+          "tintindex": 65664,
+          "uv": [
+            0,
+            11,
+            16,
+            4
+          ]
+        },
+        "west": {
+          "texture": "#rib",
+          "tintindex": 73856,
+          "uv": [
+            0,
+            8,
+            16,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#rib",
+          "tintindex": 82048,
+          "uv": [
+            0,
+            8,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "name": "Lower internal tail",
+      "from": [
+        0,
+        10,
+        11
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "down": {
+          "texture": "#body",
+          "tintindex": 65672,
+          "uv": [
+            0,
+            16,
+            16,
+            11
+          ]
+        },
+        "west": {
+          "texture": "#rib",
+          "tintindex": 73864,
+          "uv": [
+            0,
+            8,
+            16,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#rib",
+          "tintindex": 82056,
+          "uv": [
+            0,
+            8,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "name": "Lower spar shoulder",
+      "from": [
+        0,
+        10,
+        10.9
+      ],
+      "to": [
+        16,
+        16,
+        11
+      ],
+      "faces": {
+        "south": {
+          "texture": "#rib",
+          "tintindex": 65668,
+          "uv": [
+            0,
+            8,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "name": "Lower tail bevel",
+      "from": [
+        0,
+        11,
+        11
+      ],
+      "to": [
+        16,
+        16,
+        13.5
+      ],
+      "faces": {
+        "down": {
+          "texture": "#stream",
+          "tintindex": 65668,
+          "uv": [
+            0,
+            13.5,
+            16,
+            11
+          ]
+        },
+        "west": {
+          "texture": "#rib",
+          "tintindex": 73860,
+          "uv": [
+            0,
+            8,
+            16,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#rib",
+          "tintindex": 82052,
+          "uv": [
+            0,
+            8,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#rib",
+          "tintindex": 65668,
+          "uv": [
+            0,
+            8,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "name": "Lower tail taper",
+      "from": [
+        0,
+        12.5,
+        13.5
+      ],
+      "to": [
+        16,
+        16,
+        15
+      ],
+      "faces": {
+        "down": {
+          "texture": "#stream",
+          "tintindex": 65668,
+          "uv": [
+            0,
+            15,
+            16,
+            13.5
+          ]
+        },
+        "west": {
+          "texture": "#rib",
+          "tintindex": 73860,
+          "uv": [
+            0,
+            8,
+            16,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#rib",
+          "tintindex": 82052,
+          "uv": [
+            0,
+            8,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#rib",
+          "tintindex": 65668,
+          "uv": [
+            0,
+            8,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "name": "Lower trailing lip",
+      "from": [
+        0,
+        14.25,
+        15
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "down": {
+          "texture": "#stream",
+          "tintindex": 65668,
+          "uv": [
+            0,
+            16,
+            16,
+            15
+          ]
+        },
+        "west": {
+          "texture": "#rib",
+          "tintindex": 73860,
+          "uv": [
+            0,
+            8,
+            16,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#rib",
+          "tintindex": 82052,
+          "uv": [
+            0,
+            8,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#rib",
+          "tintindex": 65668,
+          "uv": [
+            0,
+            8,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "name": "Upper leading lip",
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        4.25,
+        1
+      ],
+      "faces": {
+        "up": {
+          "texture": "#stream",
+          "tintindex": 131201,
+          "uv": [
+            0,
+            0,
+            16,
+            1
+          ]
+        },
+        "west": {
+          "texture": "#rib",
+          "tintindex": 139393,
+          "uv": [
+            0,
+            0,
+            16,
+            8
+          ]
+        },
+        "east": {
+          "texture": "#rib",
+          "tintindex": 147585,
+          "uv": [
+            0,
+            0,
+            16,
+            8
+          ]
+        },
+        "north": {
+          "texture": "#rib",
+          "tintindex": 131201,
+          "uv": [
+            0,
+            0,
+            16,
+            8
+          ]
+        }
+      }
+    },
+    {
+      "name": "Upper leading bevel",
+      "from": [
+        0,
+        0,
+        1
+      ],
+      "to": [
+        16,
+        5.25,
+        2
+      ],
+      "faces": {
+        "up": {
+          "texture": "#stream",
+          "tintindex": 131201,
+          "uv": [
+            0,
+            1,
+            16,
+            2
+          ]
+        },
+        "west": {
+          "texture": "#rib",
+          "tintindex": 139393,
+          "uv": [
+            0,
+            0,
+            16,
+            8
+          ]
+        },
+        "east": {
+          "texture": "#rib",
+          "tintindex": 147585,
+          "uv": [
+            0,
+            0,
+            16,
+            8
+          ]
+        },
+        "north": {
+          "texture": "#rib",
+          "tintindex": 131201,
+          "uv": [
+            0,
+            0,
+            16,
+            8
+          ]
+        }
+      }
+    },
+    {
+      "name": "Upper leading band",
+      "from": [
+        0,
+        0,
+        2
+      ],
+      "to": [
+        16,
+        6,
+        4
+      ],
+      "faces": {
+        "up": {
+          "texture": "#stream",
+          "tintindex": 131201,
+          "uv": [
+            0,
+            2,
+            16,
+            4
+          ]
+        },
+        "west": {
+          "texture": "#rib",
+          "tintindex": 139393,
+          "uv": [
+            0,
+            0,
+            16,
+            8
+          ]
+        },
+        "east": {
+          "texture": "#rib",
+          "tintindex": 147585,
+          "uv": [
+            0,
+            0,
+            16,
+            8
+          ]
+        },
+        "north": {
+          "texture": "#rib",
+          "tintindex": 131201,
+          "uv": [
+            0,
+            0,
+            16,
+            8
+          ]
+        }
+      }
+    },
+    {
+      "name": "Upper internal nose",
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        6,
+        4
+      ],
+      "faces": {
+        "up": {
+          "texture": "#body",
+          "tintindex": 131202,
+          "uv": [
+            0,
+            0,
+            16,
+            4
+          ]
+        },
+        "west": {
+          "texture": "#rib",
+          "tintindex": 139394,
+          "uv": [
+            0,
+            0,
+            16,
+            8
+          ]
+        },
+        "east": {
+          "texture": "#rib",
+          "tintindex": 147586,
+          "uv": [
+            0,
+            0,
+            16,
+            8
+          ]
+        }
+      }
+    },
+    {
+      "name": "Upper front shoulder",
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        6,
+        0.1
+      ],
+      "faces": {
+        "north": {
+          "texture": "#rib",
+          "tintindex": 393344,
+          "uv": [
+            0,
+            0,
+            16,
+            8
+          ]
+        }
+      }
+    },
+    {
+      "name": "Upper rear shoulder",
+      "from": [
+        0,
+        0,
+        15.9
+      ],
+      "to": [
+        16,
+        6,
+        16
+      ],
+      "faces": {
+        "south": {
+          "texture": "#rib",
+          "tintindex": 655488,
+          "uv": [
+            0,
+            0,
+            16,
+            8
+          ]
+        }
+      }
+    },
+    {
+      "name": "Upper spar",
+      "from": [
+        0,
+        0,
+        4
+      ],
+      "to": [
+        16,
+        6,
+        11
+      ],
+      "faces": {
+        "up": {
+          "texture": "#body",
+          "tintindex": 131200,
+          "uv": [
+            0,
+            4,
+            16,
+            11
+          ]
+        },
+        "west": {
+          "texture": "#rib",
+          "tintindex": 139392,
+          "uv": [
+            0,
+            0,
+            16,
+            8
+          ]
+        },
+        "east": {
+          "texture": "#rib",
+          "tintindex": 147584,
+          "uv": [
+            0,
+            0,
+            16,
+            8
+          ]
+        }
+      }
+    },
+    {
+      "name": "Upper internal tail",
+      "from": [
+        0,
+        0,
+        11
+      ],
+      "to": [
+        16,
+        6,
+        16
+      ],
+      "faces": {
+        "up": {
+          "texture": "#body",
+          "tintindex": 131208,
+          "uv": [
+            0,
+            11,
+            16,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#rib",
+          "tintindex": 139400,
+          "uv": [
+            0,
+            0,
+            16,
+            8
+          ]
+        },
+        "east": {
+          "texture": "#rib",
+          "tintindex": 147592,
+          "uv": [
+            0,
+            0,
+            16,
+            8
+          ]
+        }
+      }
+    },
+    {
+      "name": "Upper spar shoulder",
+      "from": [
+        0,
+        0,
+        10.9
+      ],
+      "to": [
+        16,
+        6,
+        11
+      ],
+      "faces": {
+        "south": {
+          "texture": "#rib",
+          "tintindex": 131204,
+          "uv": [
+            0,
+            0,
+            16,
+            8
+          ]
+        }
+      }
+    },
+    {
+      "name": "Upper tail bevel",
+      "from": [
+        0,
+        0,
+        11
+      ],
+      "to": [
+        16,
+        5,
+        13.5
+      ],
+      "faces": {
+        "up": {
+          "texture": "#stream",
+          "tintindex": 131204,
+          "uv": [
+            0,
+            11,
+            16,
+            13.5
+          ]
+        },
+        "west": {
+          "texture": "#rib",
+          "tintindex": 139396,
+          "uv": [
+            0,
+            0,
+            16,
+            8
+          ]
+        },
+        "east": {
+          "texture": "#rib",
+          "tintindex": 147588,
+          "uv": [
+            0,
+            0,
+            16,
+            8
+          ]
+        },
+        "south": {
+          "texture": "#rib",
+          "tintindex": 131204,
+          "uv": [
+            0,
+            0,
+            16,
+            8
+          ]
+        }
+      }
+    },
+    {
+      "name": "Upper tail taper",
+      "from": [
+        0,
+        0,
+        13.5
+      ],
+      "to": [
+        16,
+        3.5,
+        15
+      ],
+      "faces": {
+        "up": {
+          "texture": "#stream",
+          "tintindex": 131204,
+          "uv": [
+            0,
+            13.5,
+            16,
+            15
+          ]
+        },
+        "west": {
+          "texture": "#rib",
+          "tintindex": 139396,
+          "uv": [
+            0,
+            0,
+            16,
+            8
+          ]
+        },
+        "east": {
+          "texture": "#rib",
+          "tintindex": 147588,
+          "uv": [
+            0,
+            0,
+            16,
+            8
+          ]
+        },
+        "south": {
+          "texture": "#rib",
+          "tintindex": 131204,
+          "uv": [
+            0,
+            0,
+            16,
+            8
+          ]
+        }
+      }
+    },
+    {
+      "name": "Upper trailing lip",
+      "from": [
+        0,
+        0,
+        15
+      ],
+      "to": [
+        16,
+        1.75,
+        16
+      ],
+      "faces": {
+        "up": {
+          "texture": "#stream",
+          "tintindex": 131204,
+          "uv": [
+            0,
+            15,
+            16,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#rib",
+          "tintindex": 139396,
+          "uv": [
+            0,
+            0,
+            16,
+            8
+          ]
+        },
+        "east": {
+          "texture": "#rib",
+          "tintindex": 147588,
+          "uv": [
+            0,
+            0,
+            16,
+            8
+          ]
+        },
+        "south": {
+          "texture": "#rib",
+          "tintindex": 131204,
+          "uv": [
+            0,
+            0,
+            16,
+            8
+          ]
+        }
+      }
+    }
+  ]
+}

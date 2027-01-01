@@ -1,144 +1,21 @@
 {
   "parent": "minecraft:block/block",
+  "ambientocclusion": false,
   "textures": {
-    "particle": "#steel",
-    "steel": "minecraft:block/polished_deepslate",
-    "iron": "minecraft:block/iron_block",
-    "copper": "minecraft:block/cut_copper",
-    "dark": "minecraft:block/black_concrete"
+    "particle": "#atlas",
+    "atlas": "sablehorizon:block/shaft_thruster_atlas"
   },
   "elements": [
-    {
-      "name": "blade0",
-      "from": [
-        4,
-        4,
-        2
-      ],
-      "to": [
-        6,
-        9,
-        3
-      ],
-      "faces": {
-        "north": {
-          "texture": "#iron"
-        },
-        "south": {
-          "texture": "#iron"
-        },
-        "east": {
-          "texture": "#iron"
-        },
-        "west": {
-          "texture": "#iron"
-        },
-        "up": {
-          "texture": "#iron"
-        },
-        "down": {
-          "texture": "#iron"
-        }
-      }
-    },
-    {
-      "name": "blade1",
-      "from": [
-        7,
-        4,
-        2
-      ],
-      "to": [
-        12,
-        6,
-        3
-      ],
-      "faces": {
-        "north": {
-          "texture": "#iron"
-        },
-        "south": {
-          "texture": "#iron"
-        },
-        "east": {
-          "texture": "#iron"
-        },
-        "west": {
-          "texture": "#iron"
-        },
-        "up": {
-          "texture": "#iron"
-        },
-        "down": {
-          "texture": "#iron"
-        }
-      }
-    },
-    {
-      "name": "blade2",
-      "from": [
-        10,
-        7,
-        2
-      ],
-      "to": [
-        12,
-        12,
-        3
-      ],
-      "faces": {
-        "north": {
-          "texture": "#iron"
-        },
-        "south": {
-          "texture": "#iron"
-        },
-        "east": {
-          "texture": "#iron"
-        },
-        "west": {
-          "texture": "#iron"
-        },
-        "up": {
-          "texture": "#iron"
-        },
-        "down": {
-          "texture": "#iron"
-        }
-      }
-    },
-    {
-      "name": "blade3",
-      "from": [
-        4,
-        10,
-        2
-      ],
-      "to": [
-        9,
-        12,
-        3
-      ],
-      "faces": {
-        "north": {
-          "texture": "#iron"
-        },
-        "south": {
-          "texture": "#iron"
-        },
-        "east": {
-          "texture": "#iron"
-        },
-        "west": {
-          "texture": "#iron"
-        },
-        "up": {
-          "texture": "#iron"
-        },
-        "down": {
-          "texture": "#iron"
-        }
-      }
-    }
+    {"name":"blade_root","from":[6.9504,9.29,2.11],"to":[8.82,11.7208,3.15],"faces":{"north":{"texture":"#atlas","uv":[3.0,4.0,4.0,6.0]},"west":{"texture":"#atlas","uv":[0.0,8.0,0.25,8.5]},"east":{"texture":"#atlas","uv":[0.0,8.0,0.25,8.5]},"up":{"texture":"#atlas","uv":[0.0,8.0,0.5,8.25]}}},
+    {"name":"blade","from":[7.4096,10.7696,1.94],"to":[9.7056,13,2.98],"faces":{"north":{"texture":"#atlas","uv":[0.0,4.0,1.5,7.0]},"west":{"texture":"#atlas","uv":[0.0,8.0,0.25,8.5]},"east":{"texture":"#atlas","uv":[0.0,8.0,0.25,8.5]},"down":{"texture":"#atlas","uv":[0.0,8.0,0.5,8.25]},"up":{"texture":"#atlas","uv":[0.0,8.0,0.5,8.25]}}},
+    {"name":"timing_mark","from":[7.4096,12.2696,1.8775],"to":[9.7056,12.86,1.94],"faces":{"north":{"texture":"#atlas","uv":[8.0,8.0,8.5,8.25]}}},
+    {"name":"blade_root","from":[4.2792,6.9504,2.11],"to":[6.71,8.82,3.15],"faces":{"north":{"texture":"#atlas","uv":[3.0,4.0,4.0,6.0],"rotation":90},"down":{"texture":"#atlas","uv":[0.0,8.0,0.25,8.5],"rotation":270},"up":{"texture":"#atlas","uv":[0.0,8.0,0.25,8.5],"rotation":270},"west":{"texture":"#atlas","uv":[0.0,8.0,0.5,8.25],"rotation":270}}},
+    {"name":"blade","from":[3,7.4096,1.94],"to":[5.2304,9.7056,2.98],"faces":{"north":{"texture":"#atlas","uv":[0.0,4.0,1.5,7.0],"rotation":90},"down":{"texture":"#atlas","uv":[0.0,8.0,0.25,8.5],"rotation":270},"up":{"texture":"#atlas","uv":[0.0,8.0,0.25,8.5],"rotation":270},"east":{"texture":"#atlas","uv":[0.0,8.0,0.5,8.25],"rotation":270},"west":{"texture":"#atlas","uv":[0.0,8.0,0.5,8.25],"rotation":270}}},
+    {"name":"blade_root","from":[7.18,4.2792,2.11],"to":[9.0496,6.71,3.15],"faces":{"north":{"texture":"#atlas","uv":[3.0,4.0,4.0,6.0],"rotation":180},"east":{"texture":"#atlas","uv":[0.0,8.0,0.25,8.5],"rotation":180},"west":{"texture":"#atlas","uv":[0.0,8.0,0.25,8.5],"rotation":180},"down":{"texture":"#atlas","uv":[0.0,8.0,0.5,8.25],"rotation":180}}},
+    {"name":"blade","from":[6.2944,3,1.94],"to":[8.5904,5.2304,2.98],"faces":{"north":{"texture":"#atlas","uv":[0.0,4.0,1.5,7.0],"rotation":180},"east":{"texture":"#atlas","uv":[0.0,8.0,0.25,8.5],"rotation":180},"west":{"texture":"#atlas","uv":[0.0,8.0,0.25,8.5],"rotation":180},"up":{"texture":"#atlas","uv":[0.0,8.0,0.5,8.25],"rotation":180},"down":{"texture":"#atlas","uv":[0.0,8.0,0.5,8.25],"rotation":180}}},
+    {"name":"blade_root","from":[9.29,7.18,2.11],"to":[11.7208,9.0496,3.15],"faces":{"north":{"texture":"#atlas","uv":[3.0,4.0,4.0,6.0],"rotation":270},"up":{"texture":"#atlas","uv":[0.0,8.0,0.25,8.5],"rotation":90},"down":{"texture":"#atlas","uv":[0.0,8.0,0.25,8.5],"rotation":90},"east":{"texture":"#atlas","uv":[0.0,8.0,0.5,8.25],"rotation":90}}},
+    {"name":"blade","from":[10.7696,6.2944,1.94],"to":[13,8.5904,2.98],"faces":{"north":{"texture":"#atlas","uv":[0.0,4.0,1.5,7.0],"rotation":270},"up":{"texture":"#atlas","uv":[0.0,8.0,0.25,8.5],"rotation":90},"down":{"texture":"#atlas","uv":[0.0,8.0,0.25,8.5],"rotation":90},"west":{"texture":"#atlas","uv":[0.0,8.0,0.5,8.25],"rotation":90},"east":{"texture":"#atlas","uv":[0.0,8.0,0.5,8.25],"rotation":90}}},
+    {"name":"bearing","from":[6.42,6.42,1.23],"to":[9.58,9.58,5.5],"faces":{"north":{"texture":"#atlas","uv":[8.0,4.0,11.0,7.0]},"west":{"texture":"#atlas","uv":[0.0,8.0,1.0,8.75]},"east":{"texture":"#atlas","uv":[0.0,8.0,1.0,8.75]},"down":{"texture":"#atlas","uv":[0.0,8.0,0.75,9.0]},"up":{"texture":"#atlas","uv":[0.0,8.0,0.75,9.0]}}},
+    {"name":"spinner","from":[6.8304,6.8304,0.7],"to":[9.1696,9.1696,1.23],"faces":{"north":{"texture":"#atlas","uv":[13.0,5.0,15.0,7.0]},"west":{"texture":"#atlas","uv":[8.0,8.0,8.25,8.5]},"east":{"texture":"#atlas","uv":[8.0,8.0,8.25,8.5]},"down":{"texture":"#atlas","uv":[8.0,8.0,8.5,8.25]},"up":{"texture":"#atlas","uv":[8.0,8.0,8.5,8.25]}}}
   ]
 }

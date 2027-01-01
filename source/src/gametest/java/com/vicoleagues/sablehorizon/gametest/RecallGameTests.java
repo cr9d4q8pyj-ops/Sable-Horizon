@@ -145,7 +145,12 @@ public final class RecallGameTests {
                 stations.add(((MachineInfoBlockEntity)level.getBlockEntity(pos)).station().id());
             }
             var route=new NavigationRoute(List.of(new NavigationRoute.Stop(stations.get(0),100),new NavigationRoute.Stop(stations.get(1),100)),180);
-            NavigationService.bind(level,rig.sub,new UUID(0,0),UUID.randomUUID(),route);
+            // The fixture was first bound at Y=128. Rebinding a book cannot override
+            // an existing cockpit profile. Set Y=180 at the cockpit before departure.
+            rig.cab.tuning().remember(route,false);
+            NavigationService.bind(level,rig.sub,new UUID(0,0),UUID.randomUUID(),new NavigationRoute(route.stops()));
+            helper.assertTrue(NavigationData.get(level).bindings.get(rig.sub.getUniqueId()).route.cruiseHeight()==180,
+                    "New timetable replaced the cockpit altitude");
             var handle=RigidBodyHandle.of(rig.sub);handle.teleport(new Vector3d(60000,180,70000),new Quaterniond());
             handle.addLinearAndAngularVelocity(handle.getLinearVelocity(new Vector3d()).negate(),handle.getAngularVelocity(new Vector3d()).negate());
             SubLevelContainer.getContainer(level).physicsSystem().updatePose(rig.sub);rig.sub.updateLastPose();

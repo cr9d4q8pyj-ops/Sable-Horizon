@@ -1,0 +1,471 @@
+{
+  "parent": "minecraft:block/block",
+  "ambientocclusion": false,
+  "gui_light": "front",
+  "display": {
+    "gui": {
+      "rotation": [
+        46,
+        219,
+        0
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.75,
+        0.75,
+        0.75
+      ]
+    }
+  },
+  "textures": {
+    "particle": "#body",
+    "body": "sablehorizon:block/wing_ivory",
+    "nose": "sablehorizon:block/wing_airfoil_edge",
+    "flap": "sablehorizon:block/wing_airfoil_blade",
+    "side": "sablehorizon:block/wing_cheek",
+    "alloy": "sablehorizon:block/wing_rim",
+    "bearing": "sablehorizon:block/wing_brass",
+    "joint": "sablehorizon:block/wing_hinge"
+  },
+  "elements": [
+    {
+      "name": "Leading lip",
+      "from": [
+        0,
+        6.75,
+        0
+      ],
+      "to": [
+        16,
+        9.25,
+        1
+      ],
+      "faces": {
+        "up": {
+          "texture": "#nose",
+          "uv": [
+            0,
+            0,
+            16,
+            1
+          ]
+        },
+        "down": {
+          "texture": "#nose",
+          "uv": [
+            0,
+            1,
+            16,
+            0
+          ]
+        },
+        "west": {
+          "texture": "#side",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#side",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "north": {
+          "texture": "#alloy",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "name": "Leading band",
+      "from": [
+        0,
+        5.75,
+        1
+      ],
+      "to": [
+        16,
+        10.25,
+        4
+      ],
+      "faces": {
+        "up": {
+          "texture": "#nose",
+          "uv": [
+            0,
+            1,
+            16,
+            4
+          ]
+        },
+        "down": {
+          "texture": "#nose",
+          "uv": [
+            0,
+            4,
+            16,
+            1
+          ]
+        },
+        "west": {
+          "texture": "#side",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#side",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "north": {
+          "texture": "#alloy",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "name": "Spar",
+      "from": [
+        0,
+        5.75,
+        4
+      ],
+      "to": [
+        16,
+        10.25,
+        11
+      ],
+      "faces": {
+        "up": {
+          "texture": "#body",
+          "uv": [
+            0,
+            4,
+            16,
+            11
+          ]
+        },
+        "down": {
+          "texture": "#body",
+          "uv": [
+            0,
+            11,
+            16,
+            4
+          ]
+        },
+        "west": {
+          "texture": "#side",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#side",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "name": "Taper",
+      "from": [
+        0,
+        6.35,
+        11
+      ],
+      "to": [
+        16,
+        9.65,
+        14.75
+      ],
+      "faces": {
+        "up": {
+          "texture": "#nose",
+          "uv": [
+            0,
+            11,
+            16,
+            14.75
+          ]
+        },
+        "down": {
+          "texture": "#nose",
+          "uv": [
+            0,
+            14.75,
+            16,
+            11
+          ]
+        },
+        "west": {
+          "texture": "#side",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#side",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#alloy",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "name": "Trailing lip",
+      "from": [
+        0,
+        7,
+        14.75
+      ],
+      "to": [
+        16,
+        9,
+        16
+      ],
+      "faces": {
+        "up": {
+          "texture": "#alloy",
+          "uv": [
+            0,
+            14.75,
+            16,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#alloy",
+          "uv": [
+            0,
+            16,
+            16,
+            14.75
+          ]
+        },
+        "west": {
+          "texture": "#side",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#side",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#alloy",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "name": "Spar shoulder",
+      "from": [
+        0,
+        5.75,
+        10.9
+      ],
+      "to": [
+        16,
+        10.25,
+        11
+      ],
+      "faces": {
+        "south": {
+          "texture": "#alloy",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "name": "End trim",
+      "from": [
+        0,
+        5.63,
+        1
+      ],
+      "to": [
+        0.75,
+        10.37,
+        11
+      ],
+      "faces": {
+        "up": {
+          "texture": "#alloy",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#alloy",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "north": {
+          "texture": "#alloy",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#alloy",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#alloy",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "name": "End trim",
+      "from": [
+        15.25,
+        5.63,
+        1
+      ],
+      "to": [
+        16.0,
+        10.37,
+        11
+      ],
+      "faces": {
+        "up": {
+          "texture": "#alloy",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#alloy",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "north": {
+          "texture": "#alloy",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#alloy",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#alloy",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    }
+  ]
+}

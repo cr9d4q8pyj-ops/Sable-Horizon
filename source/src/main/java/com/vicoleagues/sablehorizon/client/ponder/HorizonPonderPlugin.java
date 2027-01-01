@@ -23,6 +23,8 @@ public final class HorizonPonderPlugin implements PonderPlugin {
                 .addStoryBoard("airfield",lesson(FlightSchool::route));
         scenes.addStoryBoard(RADAR_ITEM.getId(),"airfield",lesson(FlightSchool::radar));
         scenes.forComponents(STATION_ITEM.getId(),RADAR_ITEM.getId()).addStoryBoard("airfield",lesson(FlightSchool::dispatch));
+        scenes.forComponents(STATION_ITEM.getId(),RADAR_ITEM.getId()).addStoryBoard("interchange",lesson(FlightSchool::interchange));
+        scenes.forComponents(CAB_ITEM.getId(),PILOT_ITEM.getId(),SCHEDULE.getId()).addStoryBoard("bridge",lesson(FlightSchool::limits));
         scenes.forComponents(THRUSTER_ITEM.getId(),CAB_ITEM.getId()).addStoryBoard("bridge",lesson(FlightSchool::damage));
         scenes.forComponents(CAB_ITEM.getId(),SCHEDULE.getId()).addStoryBoard("bridge",lesson(FlightSchool::tuning));
     }

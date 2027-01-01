@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "sablehorizon:block/copycat_aileron",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "sablehorizon:block/copycat_aileron",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "sablehorizon:block/copycat_aileron",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "sablehorizon:block/copycat_aileron",
+      "y": 270
+    }
+  }
+}

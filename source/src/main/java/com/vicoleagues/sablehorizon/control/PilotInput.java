@@ -7,6 +7,9 @@ import org.joml.Vector3d;
 
 /** Bit order is shared by the controller screen, saved bindings and server movement. */
 public final class PilotInput {
+    // Plane-only held shortcut. The eight saved airship/plane axes stay compatible.
+    public static final int REVERSE=1<<8;
+    public static void validatePlaneMask(int mask){validateMask(mask & ~REVERSE);}
     public static final String[] ACTIONS = {"forward", "backward", "left", "right", "down", "up", "turn_left", "turn_right"};
     public static int[] defaults() { return new int[]{87, 83, 65, 68, 341, 32, 81, 69}; }
     public static int[] validateKeys(int[] keys) {

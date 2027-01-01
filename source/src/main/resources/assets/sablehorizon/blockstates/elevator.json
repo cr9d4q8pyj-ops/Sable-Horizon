@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "sablehorizon:block/elevator",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "sablehorizon:block/elevator",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "sablehorizon:block/elevator",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "sablehorizon:block/elevator",
+      "y": 270
+    }
+  }
+}

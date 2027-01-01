@@ -137,7 +137,11 @@ public final class RetentionManager {
         if (!CompatibilityGate.available || sub == null || sub.isRemoved()) return false;
         State state = STATES.get(sub.getLevel());
         Entry entry = state == null ? null : state.entries.get(sub.getUniqueId());
-        return entry != null && entry.frozenReason == null && NavigationData.get(sub.getLevel()).eligible(sub.getLevel(),entry.bindingRoot);
+        if(entry==null || entry.frozenReason!=null)return false;
+        var data=NavigationData.get(sub.getLevel());
+        var binding=data.bindings.get(entry.bindingRoot);
+        if(binding!=null && binding.airline!=null && !binding.airline.flyOffline(binding))return false;
+        return data.eligible(sub.getLevel(),entry.bindingRoot);
     }
 
     /** Save/unload an entire registered group using Sable's native holding storage. */

@@ -15,6 +15,7 @@ import org.spongepowered.asm.service.MixinService;
 public final class SableMixinPlugin implements IMixinConfigPlugin {
     private boolean smallPropellers;
     private boolean flightAirflowCompatible;
+    private boolean planePropellers;
     private boolean trackedRespawnCompatible;
     @Override public void onLoad(String mixinPackage) {
         try {
@@ -36,6 +37,7 @@ public final class SableMixinPlugin implements IMixinConfigPlugin {
             }
             checkSimurail();
             checkFlightAirflow();
+            if (flightAirflowCompatible) checkPlanePropellers();
             try (var fc=MixinService.getService().getResourceAsStream("ace/flight/api/IFCCThruster.class")){
                 String base="dev/eriksonn/aeronautics/content/blocks/propeller/small/";
                 if(fc==null){
@@ -96,6 +98,32 @@ public final class SableMixinPlugin implements IMixinConfigPlugin {
         }
     }
 
+    // Only use the FC rotation solver when the physical point-force path is known.
+    // Keep the existing neutral, cockpit-only allocation on unverified versions.
+    private void checkPlanePropellers() {
+        try {
+            verify("dev/ryanhcode/sable/api/block/propeller/BlockEntitySubLevelPropellerActor.class",
+                    "a0176196f71cdc106c085ef5eaab9bfe69d0487530a0359750b0bf8f4c438c52");
+            String root="dev/eriksonn/aeronautics/content/blocks/propeller/";
+            verify(root+"small/BasePropellerBlockEntity.class",
+                    "462f2efc71a31c42c19242e702b4ab2102c92f459ae7d2a4446861df6e6f4220");
+            verify(root+"small/smart_propeller/SmartPropellerBlockEntity.class",
+                    "391305a1b4c387bd05423f4858429a230c7df0885bc2de107283ba868fc2f3fd");
+            verify(root+"bearing/propeller_bearing/PropellerBearingBlockEntity.class",
+                    "136d8891da5d0ef01f279f5e6737719200fc5f44163ea13b83df2121a61837ab");
+            verify("ace/flight/neoforge/compat/AeronauticsPropellerFCCSupport.class",
+                    "58d7e4c95e93afb727905d139bb641e702f6fdecf573edeecb49f98f6f6311e4");
+            verify("ace/flight/neoforge/mixin/compat/AeronauticsSmallPropellerBEMixin.class",
+                    "8867334d6ffff81ebaff80803c233a7d404e52320d9f676a75379d7eb0891e39");
+            verify("ace/flight/neoforge/mixin/compat/AeronauticsPropellerBearingBEMixin.class",
+                    "88788a68332c5c6a1f5b2ab3a5869d314930d4b74171755ad4cb9a0845fc365b");
+            planePropellers=true;
+        } catch (Exception incompatible) {
+            MixinService.getService().getLogger("sablehorizon").warn(
+                    "Airplane propeller rotation adapter disabled: {}", incompatible.getMessage());
+        }
+    }
+
     private static void verify(String resource, String expected) throws Exception {
         try (InputStream input = MixinService.getService().getResourceAsStream(resource)) {
             if (input == null) throw new IllegalStateException("missing " + resource);
@@ -105,10 +133,14 @@ public final class SableMixinPlugin implements IMixinConfigPlugin {
     }
 
     @Override public boolean shouldApplyMixin(String target, String mixin) {
+        // Vanilla keyboard behavior does not depend on Sable's optional physics adapters.
+        if (mixin.endsWith("PilotEscapeMixin")) return !Boolean.getBoolean("sablehorizon.disableMixins");
         if (mixin.endsWith("SmallPropellerMixin")) return smallPropellers;
         if (mixin.endsWith("ShipRespawnMixin")) return trackedRespawnCompatible;
         if (mixin.endsWith("PropellerAirflowMixin")) return flightAirflowCompatible;
-        boolean optional = mixin.endsWith("AttachableBoxMixin") || mixin.endsWith("BogeyConnectionMixin");
+        if (mixin.endsWith("PlanePropellerMixin")) return planePropellers;
+        boolean optional = mixin.endsWith("AttachableBoxMixin") || mixin.endsWith("BogeyConnectionMixin")
+                || mixin.endsWith("RailAxleMixin");
         return CompatibilityGate.available && (!optional || CompatibilityGate.simurailAvailable);
     }
     @Override public String getRefMapperConfig() { return null; }

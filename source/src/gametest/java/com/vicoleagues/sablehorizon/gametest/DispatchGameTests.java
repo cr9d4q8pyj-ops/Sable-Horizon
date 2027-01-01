@@ -1,6 +1,8 @@
 package com.vicoleagues.sablehorizon.gametest;
 
 import com.vicoleagues.sablehorizon.navigation.*;
+import com.vicoleagues.sablehorizon.airport.AirlineFlight;
+import com.vicoleagues.sablehorizon.airport.Runway;
 
 import com.vicoleagues.sablehorizon.cockpit.CockpitContent;
 import com.vicoleagues.sablehorizon.cockpit.VehicleStationBlock;
@@ -100,17 +102,92 @@ public final class DispatchGameTests {
     @GameTest(template="empty",timeoutTicks=20,batch="dispatch")
     public static void maximumMapSnapshotIsBoundedAndDimensionScoped(GameTestHelper h)throws Exception{
         var data=new NavigationData();String dim="minecraft:overworld";var ids=new ArrayList<UUID>();
+        var runway=new Runway(new BlockPos(0,60,0),new BlockPos(250,60,0));
+        var airport=StationSettings.DEFAULT.withMode(TransportMode.AIRPLANE).withRunway(runway);
         for(int i=0;i<NavigationData.MAX_STATIONS;i++){
-            UUID id=UUID.randomUUID();ids.add(id);data.station(new NavigationData.Station(id,dim,new BlockPos(i*20,60,i*20),"站".repeat(48)));
+            UUID id=UUID.randomUUID();ids.add(id);data.station(new NavigationData.Station(id,dim,new BlockPos(i*20,60,i*20),"站".repeat(48),airport));
         }
         var stops=new ArrayList<NavigationRoute.Stop>();for(int i=0;i<32;i++)stops.add(new NavigationRoute.Stop(ids.get(i),100));
-        for(int i=0;i<NavigationData.MAX_BINDINGS;i++){var b=binding(data,new NavigationRoute(stops),dim);b.vehicleName="艇".repeat(128);}
+        var flight=new CompoundTag();flight.put("Field",runway.save());flight.putString("Phase","STAND");
+        for(int i=0;i<NavigationData.MAX_BINDINGS;i++){
+            var b=binding(data,new NavigationRoute(stops),dim);b.vehicleName="艇".repeat(128);
+            b.airline=AirlineFlight.load(flight);b.status="PLANE_STAND";b.sampleTick=0;b.forward=Direction.EAST;
+        }
         var snapshot=MapNetwork.snapshot(data,dim,0);var bytes=new ByteArrayOutputStream();NbtIo.write(snapshot,new DataOutputStream(bytes));
         h.assertTrue(bytes.size()<1024*1024,"Map packet exceeds transport budget: "+bytes.size());
         var decoded=NbtIo.read(new DataInputStream(new ByteArrayInputStream(bytes.toByteArray())),NbtAccounter.create(2*1024*1024));
         h.assertTrue(decoded.getList("Vehicles",Tag.TAG_COMPOUND).size()==256,"Map snapshot lost vehicles");
-        h.assertTrue(MapNetwork.snapshot(data,"minecraft:the_end",0).getList("Stations",Tag.TAG_COMPOUND).isEmpty(),"Map leaked stations across dimensions");h.succeed();
+        var foreign=MapNetwork.snapshot(data,"minecraft:the_end",0);
+        h.assertTrue(foreign.getList("Stations",Tag.TAG_COMPOUND).isEmpty()&&foreign.getList("Vehicles",Tag.TAG_COMPOUND).isEmpty(),"Map leaked data across dimensions");
+        var chart=ClientMapData.compile(decoded);
+        var field=chart.stations().getFirst().data();
+        var craft=chart.vehicles().getFirst();
+        h.assertTrue(field.getInt("Strip")==9&&field.getDouble("Y")==60&&!field.contains("Runway")&&TransportMode.load(field)==TransportMode.AIRPLANE,"Wrong or unbounded airport metadata");
+        h.assertTrue(craft.plane()&&craft.data().getDouble("Yaw")==90&&!craft.data().contains("Owner")&&!craft.data().contains("Schedule"),"Wrong heading or private flight metadata");
+        h.assertTrue(chart.segments().size()==32&&chart.segments().stream().filter(ClientMapData.Segment::active).count()==1,"Identical routes must be drawn once");
+        h.assertTrue(craft.from()==0&&craft.to()==1,"Stand must point to the upcoming departure");
+        var one=new ListTag();one.add(craft.data());decoded.put("Vehicles",one);
+        var row=craft.data();row.putIntArray("Path",new int[]{0,2});row.remove(TransportMode.KEY);field.remove(TransportMode.KEY);field.remove("Strip");
+        row.putString("State","PLANE_CRUISE");row.putInt("Next",0);
+        chart=ClientMapData.compile(decoded);
+        h.assertTrue(chart.stations().getFirst().airport()&&chart.vehicles().getFirst().plane()&&chart.vehicles().getFirst().to()==0&&chart.segments().size()==2
+                &&chart.segments().stream().allMatch(ClientMapData.Segment::paired)&&chart.segments().getLast().from()==1,
+                "Legacy cruise packet lost the return lane or reversed its active direction");
+        row.putBoolean("Stale",true);row.putIntArray("Path",new int[]{0,3,-1,4});
+        chart=ClientMapData.compile(decoded);
+        h.assertTrue(chart.stations().get(1).waypoint()&&chart.segments().size()==2
+                &&chart.segments().stream().noneMatch(ClientMapData.Segment::active),"Stale position lit a route or linked through a missing station");
+        // Max-size airship packets have additional leg metadata. They must also
+        // survive the same byte and heap budgets as the airline chart.
+        for(var b:data.bindings.values()){b.airline=null;b.status="CRUISING";}
+        for(var st:new ArrayList<>(data.stations.values()))
+            data.station(new NavigationData.Station(st.id(),dim,st.pos(),st.name()));
+        bytes.reset();
+        NbtIo.write(MapNetwork.snapshot(data,dim,0),new DataOutputStream(bytes));
+        h.assertTrue(bytes.size()<1024*1024,"Airship chart too large: "+bytes.size());
+        var airships=NbtIo.read(new DataInputStream(new ByteArrayInputStream(bytes.toByteArray())),NbtAccounter.create(2*1024*1024));
+        h.assertTrue(ClientMapData.compile(airships).vehicles().size()==256,"Airship routes lost in transit");
+        airshipLegs(h);
+        h.succeed();
     }
+
+    private static void airshipLegs(GameTestHelper h){
+        var data=new NavigationData();String dim="minecraft:overworld";
+        UUID a=UUID.randomUUID(),via=UUID.randomUUID(),b=UUID.randomUUID();
+        data.station(new NavigationData.Station(a,dim,new BlockPos(0,60,0),"A",new StationSettings(8,180)));
+        data.station(new NavigationData.Station(via,dim,new BlockPos(80,60,0),"V"));
+        data.station(new NavigationData.Station(b,dim,new BlockPos(80,60,80),"B",new StationSettings(8,90)));
+        var route=new NavigationRoute(List.of(new NavigationRoute.Stop(a,80,false,true,92,4.0),
+            new NavigationRoute.Stop(via,0,true,false,105,7.0),new NavigationRoute.Stop(b,100,false,false,126,10.0)));
+        var ship=binding(data,route,dim);
+        ship.flight=leg("HOLDING",new Vector3d());ship.sampleTick=42;ship.forward=Direction.NORTH;
+        java.util.function.Supplier<ClientMapData.Chart> snapshot=()->ClientMapData.compile(MapNetwork.snapshot(data,dim,42));
+        for(String state:List.of("AT_STATION","WAITING_SIGNAL")){
+            ship.status=state;
+            var chart=snapshot.get();var v=chart.vehicles().getFirst();
+            h.assertTrue(v.active()&&v.moored()&&v.from()==0&&v.to()==1&&v.via()&&v.dock()==2
+                    &&v.passes(1)&&v.visits(2)&&chart.segments().stream().allMatch(v::uses),"Wrong departure via waypoint");
+            h.assertTrue(v.data().getInt("CruiseY")==92&&v.data().getInt("LegY")==105&&v.data().getDouble("LegLimit")==7.0,
+                    "Outgoing preview reused the incoming leg or changed v7 fields");
+            h.assertTrue(chart.stations().get(0).data().getInt("DockBearing")==0&&chart.stations().get(2).data().getInt("DockBearing")==270,
+                    "Minecraft yaw was not converted to chart north");
+        }
+        ship.status="APPROACHING";
+        h.assertTrue(snapshot.get().vehicles().getFirst().to()==0,"A drifting hull must regain its dock first");
+        ship.flight.restart();ship.next=1;ship.status="CLIMBING";
+        h.assertTrue(snapshot.get().vehicles().getFirst().to()==1,"Leaving the station advanced twice");
+        ship.next=2;ship.status="WAITING_BERTH";ship.queueSince=12;
+        var waiting=snapshot.get().vehicles().getFirst();
+        h.assertTrue(waiting.to()==2&&waiting.dock()==2&&!waiting.moored()&&waiting.data().getInt("Queue")==1,
+                "Berth queue changed the destination or was hidden");
+        ship.status="UNLOADED";
+        h.assertTrue(snapshot.get().segments().stream().noneMatch(ClientMapData.Segment::active),"Unloaded hull retained an active leg");
+        ship.status="CRUISING";ship.next=1;ship.queueSince=Long.MAX_VALUE;
+        data.station(new NavigationData.Station(b,"minecraft:the_end",new BlockPos(80,60,80),"B"));
+        var broken=snapshot.get();
+        h.assertTrue(broken.vehicles().getFirst().dock()==-1&&broken.segments().size()==1,"Dock lookup jumped across dimensions");
+    }
+
     @GameTest(template="empty",timeoutTicks=20,batch="dispatch")
     public static void mapEdgesAndZoomRespectViewport(GameTestHelper h){
         for(double gui:new double[]{1,2,4,8})for(double zoom:new double[]{.03125,.125,.5,1,2,8,32}){
@@ -122,6 +199,8 @@ public final class DispatchGameTests {
             h.assertTrue(top!=null&&top[0]==0&&top[1]==1&&bottom!=null,"Routes near top or bottom are incorrectly cropped");
             var edge=p.clip(-100,0,800,0);h.assertTrue(edge!=null&&Math.abs(edge[0]-.125)<1e-9&&Math.abs(edge[1]-.925)<1e-9,"Viewport clipping is incorrect");
         }
+        var mask=com.vicoleagues.sablehorizon.client.MapProjection.clip(-5,50,100,0,75,72);
+        h.assertTrue(mask!=null&&mask[0]==.05&&mask[1]==.8,"Route occlusion mask is not aligned with the widget");
         var close=new com.vicoleagues.sablehorizon.client.MapProjection(0,0,2,2,640,360);
         var far=new com.vicoleagues.sablehorizon.client.MapProjection(0,0,.25,2,640,360);
         h.assertTrue(close.size(7,7,32)>far.size(7,7,32),"Map markers remain fixed-size when zoom changes");h.succeed();

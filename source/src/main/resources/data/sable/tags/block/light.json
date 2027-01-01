@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    "sablehorizon:airfoil",
+    "sablehorizon:aileron",
+    "sablehorizon:elevator",
+    "sablehorizon:rudder",
+    "sablehorizon:copycat_airfoil",
+    "sablehorizon:copycat_aileron",
+    "sablehorizon:copycat_elevator",
+    "sablehorizon:copycat_rudder"
+  ]
+}

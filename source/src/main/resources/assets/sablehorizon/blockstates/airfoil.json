@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "sablehorizon:block/airfoil",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "sablehorizon:block/airfoil",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "sablehorizon:block/airfoil",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "sablehorizon:block/airfoil",
+      "y": 270
+    }
+  }
+}

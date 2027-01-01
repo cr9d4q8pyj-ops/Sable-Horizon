@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "AS",
+    " W"
+  ],
+  "key": {
+    "W": {
+      "item": "sablehorizon:airfoil"
+    },
+    "A": {
+      "item": "create:andesite_alloy"
+    },
+    "S": {
+      "item": "create:shaft"
+    }
+  },
+  "result": {
+    "id": "sablehorizon:rudder",
+    "count": 1
+  }
+}

@@ -1,5 +1,6 @@
 package com.vicoleagues.sablehorizon.compat.flight;
 
+import com.vicoleagues.sablehorizon.aero.AirplaneDrive;
 import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
 import com.vicoleagues.sablehorizon.cockpit.*;
 import com.vicoleagues.sablehorizon.control.PilotInput;
@@ -23,6 +24,8 @@ import org.joml.Vector3dc;
 
 /** Native actuator owner. No optional flight classes in the control path. */
 public final class NativeCockpit extends BlockEntity implements CockpitControl, BlockEntitySubLevelActor, IHaveGoggleInformation {
+    private final AirplaneDrive airplane=new AirplaneDrive();
+    public AirplaneDrive airplane(){return airplane;}
     private enum Mode { OFF, HOLD, PILOT, ROUTE, DIRECT }
     private Mode mode=Mode.OFF;
     private final CockpitTuning tuning=new CockpitTuning();
@@ -43,11 +46,17 @@ public final class NativeCockpit extends BlockEntity implements CockpitControl, 
 
     public NativeCockpit(BlockPos pos,BlockState state){super(CockpitContent.CAB_ENTITY.get(),pos,state);}
     public CockpitTuning tuning(){return tuning;}
-    public boolean supportsNavigation(){return true;}
-    public boolean animationWorking(){return mode!=Mode.OFF;}
-    public CockpitTelemetry telemetry(){return display;}
-    public boolean addToGoggleTooltip(List<Component> lines,boolean sneaking){return display.append(lines);}
-    public String cockpitStatus(){return "Horizon "+display.state()+" "+display.controlled()+"/"+display.detected();}
+    public boolean piloted(){return pilot!=null || airplane.piloted();}
+    public boolean supportsNavigation(){return tuning.airship();}
+    public boolean animationWorking(){
+        // Flight input and physics are server-only. A fresh observer has only the display packet.
+        if(level!=null && level.isClientSide)return display.working();
+        if(tuning.railway())return telemetry().working();
+        return mode!=Mode.OFF || airplane.telemetry().controlled()>0;
+    }
+    public CockpitTelemetry telemetry(){return tuning.railway() && level instanceof ServerLevel ? tuning.rail().telemetry() : display;}
+    public boolean addToGoggleTooltip(List<Component> lines,boolean sneaking){return telemetry().append(lines);}
+    public String cockpitStatus(){var info=telemetry();return "Horizon "+info.state()+" "+info.controlled()+"/"+info.detected();}
     public void cockpitTick() {}
     @Override protected void saveAdditional(CompoundTag tag,HolderLookup.Provider registries){
         super.saveAdditional(tag,registries);
@@ -55,13 +64,16 @@ public final class NativeCockpit extends BlockEntity implements CockpitControl, 
     }
     @Override protected void loadAdditional(CompoundTag tag,HolderLookup.Provider registries){
         super.loadAdditional(tag,registries);
+        if(level!=null && level.isClientSide)airplane.surfaces().read(tag,level.getGameTime());
+        else airplane.reset();
         tuning.load(tag);
         display=CockpitTelemetry.read(tag);
     }
     @Override public CompoundTag getUpdateTag(HolderLookup.Provider registries){
         var tag=super.getUpdateTag(registries);
-        tuning.save(tag);
-        display.write(tag);
+        tuning.mode().save(tag);
+        telemetry().write(tag);
+        airplane.surfaces().write(tag);
         return tag;
     }
     @Override public net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket getUpdatePacket(){
@@ -69,6 +81,7 @@ public final class NativeCockpit extends BlockEntity implements CockpitControl, 
     }
 
     private ServerSubLevel body(){
+        tuning.mode().requireAirship();
         if(!(level instanceof ServerLevel server)||!server.getServer().isSameThread()||isRemoved())
             throw new IllegalStateException("sablehorizon.controller.unavailable");
         var sub=NavigationAccess.subAt(server,worldPosition);
@@ -89,9 +102,10 @@ public final class NativeCockpit extends BlockEntity implements CockpitControl, 
         controller.limits(speed,acceleration);
         controller.pid(tuning.effective(pid));
     }
-    public boolean canPilot(UUID id){return id!=null&&(pilot==null||pilot.equals(id));}
+    public boolean canPilot(UUID id){return tuning.airplane()?airplane.available(this,id):tuning.airship()&&id!=null&&(pilot==null||pilot.equals(id));}
     public void pilot(UUID id,int keys,Direction forward){
         if(!canPilot(id))throw new IllegalStateException("sablehorizon.controller.occupied");
+        if(tuning.airplane()){airplane.input(this,id,keys,forward);return;}
         PilotInput.validateMask(keys);
         if(forward==null||!forward.getAxis().isHorizontal())throw new IllegalArgumentException("Invalid forward");
         var sub=body();
@@ -101,13 +115,14 @@ public final class NativeCockpit extends BlockEntity implements CockpitControl, 
         controller.manual(keys,forward,sub.logicalPose().orientation());
     }
     public void stopPilot(UUID id){
+        if(tuning.airplane()){airplane.release(id);return;}
         if(pilot==null||!pilot.equals(id))return;
         var sub=NavigationAccess.subAt((ServerLevel)level,worldPosition);
         if(sub==null){stopCockpit();return;}
         // Reuse manual release braking before fixing the final hover point.
         controller.manual(0,forward,sub.logicalPose().orientation());
         begin(Mode.HOLD);
-        captureUntil=level.getGameTime()+Math.min(100,20+(long)Math.ceil(20*speed/acceleration));
+        captureUntil=level.getGameTime()+(speed==FlightLimits.UNLIMITED?100:Math.min(100,20+(long)Math.ceil(20*speed/acceleration)));
     }
     public void holdPosition(Vector3dc target,Quaterniondc orientation){
         body();
@@ -132,6 +147,7 @@ public final class NativeCockpit extends BlockEntity implements CockpitControl, 
         begin(Mode.DIRECT);
     }
     public void stopCockpit(){
+        airplane.reset();
         captureUntil=0;
         mode=Mode.OFF;
         pilot=null;
@@ -145,7 +161,7 @@ public final class NativeCockpit extends BlockEntity implements CockpitControl, 
     }
     private void publish(String state,int count,int active){
         var next=new CockpitTelemetry(state,count,active,0,hints.visible(),false);
-        if(!next.equals(display)){
+        if(airplane.surfaces().changed() || !next.equals(display)){
             display=next;
             level.sendBlockUpdated(worldPosition,getBlockState(),getBlockState(),2);
         }
@@ -153,7 +169,11 @@ public final class NativeCockpit extends BlockEntity implements CockpitControl, 
     @Override public void sable$physicsTick(ServerSubLevel sub,RigidBodyHandle handle,double dt){
         if(isRemoved())return;
         try {
-            step(sub,handle,dt);
+            if(tuning.airplane()){
+                airplane.step(this,sub,handle,dt);
+                var next=airplane.telemetry();
+                publish(next.state(),next.detected(),next.controlled());
+            }else if(tuning.airship())step(sub,handle,dt);
         } catch(RuntimeException ex){
             stopCockpit();
             fault="CONTROL_ERROR";

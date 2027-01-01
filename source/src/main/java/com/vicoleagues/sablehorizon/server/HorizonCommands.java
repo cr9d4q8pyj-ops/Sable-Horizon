@@ -15,6 +15,8 @@ public final class HorizonCommands {
     private HorizonCommands() {}
     public static void register(RegisterCommandsEvent event) {
         event.getDispatcher().register(Commands.literal("sablehorizon").requires(source -> source.hasPermission(2))
+                .then(Commands.literal("trainer").executes(ctx ->
+                        com.vicoleagues.sablehorizon.aero.Trainer.deploy(ctx.getSource())))
                 .then(Commands.literal("status").executes(ctx -> status(ctx.getSource())))
                 .then(Commands.literal("list").executes(ctx -> list(ctx.getSource())))
                 .then(Commands.literal("anchor").then(Commands.argument("uuid", StringArgumentType.word())

@@ -44,8 +44,16 @@ public final class LinkerDisplay {
         var tag = EngineLinker.preview(stack);
         var mode = EngineLinker.mode(tag);
         var text = net.minecraft.network.chat.Component.translatable(
-                tag.contains("Corner") ? "sablehorizon.linker.first" : "sablehorizon.linker.status",
+                tag.contains("Corner") ? "sablehorizon.linker.first" :
+                        tag.getBoolean("Rail") ? "sablehorizon.linker.rail_hud" : "sablehorizon.linker.status",
                 mode.label(), tag.getLongArray("Marks").length);
+        if (!tag.contains("Corner") && mc.hitResult instanceof BlockHitResult hit && hit.getType()==HitResult.Type.BLOCK
+                && mc.level.getBlockEntity(hit.getBlockPos()) instanceof com.vicoleagues.sablehorizon.cockpit.CockpitControl cab
+                && cab.tuning().railway() && (tag.getBoolean("Rail") || !tag.hasUUID("Token"))) {
+            text = net.minecraft.network.chat.Component.translatable(
+                    tag.getBoolean("Rail") ? "sablehorizon.linker.rail_confirm" : "sablehorizon.linker.rail_begin",
+                    mode.label(), tag.getLongArray("Marks").length);
+        }
         var gui = event.getGuiGraphics();
         int center = gui.guiWidth() / 2, y = gui.guiHeight() / 2 + 19, half = mc.font.width(text) / 2 + 5;
         gui.fill(center-half, y-3, center+half, y+11, 0x9c09161c);
@@ -70,6 +78,29 @@ public final class LinkerDisplay {
         if (plot == null || !(plot.getSubLevel() instanceof ClientSubLevel ship)
                 || !ship.getUniqueId().equals(tag.getUUID("Ship"))) return;
 
+        long[] positions = tag.getLongArray("Marks");
+        var groups = new java.util.LinkedHashMap<ClientSubLevel, java.util.List<BlockPos>>();
+        for (int i = 0; i < Math.min(128, positions.length); i++) {
+            var target = BlockPos.of(positions[i]);
+            var owner = container.inBounds(target) ? container.getPlot(new ChunkPos(target)) : null;
+            if (owner != null && owner.getSubLevel() instanceof ClientSubLevel car && (ship == car || tag.getBoolean("Rail")))
+                groups.computeIfAbsent(car, unused -> new java.util.ArrayList<>()).add(target);
+        }
+        var corner = tag.contains("Corner") ? BlockPos.of(tag.getLong("Corner")) : null;
+        var cornerPlot = corner != null && container.inBounds(corner) ? container.getPlot(new ChunkPos(corner)) : null;
+        if (cornerPlot != null && cornerPlot.getSubLevel() instanceof ClientSubLevel car)
+            groups.computeIfAbsent(car, unused -> new java.util.ArrayList<>());
+        for (var entry : groups.entrySet()) {
+            var car = entry.getKey();
+            var start = cornerPlot != null && cornerPlot.getSubLevel() == car ? corner : null;
+            draw(event, mc, car, entry.getValue(), start, EngineLinker.mode(tag).color);
+        }
+    }
+
+    private static void draw(RenderLevelStageEvent event, Minecraft mc, ClientSubLevel ship,
+                             java.util.List<BlockPos> positions, BlockPos corner, int color) {
+        // Each moving car has a different pose, potentially millions of blocks from its neighbours.
+        var origin = corner != null ? corner : positions.getFirst();
         // Translate in doubles first. Plot coordinates can be far outside float precision.
         var pose = ship.renderPose();
         var anchor = pose.transformPosition(new Vector3d(origin.getX(), origin.getY(), origin.getZ()));
@@ -82,17 +113,17 @@ public final class LinkerDisplay {
             matrices.scale((float)pose.scale().x(), (float)pose.scale().y(), (float)pose.scale().z());
             var buffers = mc.renderBuffers().bufferSource();
             var lines = buffers.getBuffer(RenderType.lines());
-            int color = EngineLinker.mode(tag).color;
             float r = (color >> 16 & 255) / 255f, g = (color >> 8 & 255) / 255f, b = (color & 255) / 255f;
-            long[] positions = tag.getLongArray("Marks");
-            for (int i = 0; i < Math.min(128, positions.length); i++) {
-                var bounds = new AABB(BlockPos.of(positions[i]).subtract(origin)).inflate(.035);
+            for (var pos : positions) {
+                var bounds = new AABB(pos.subtract(origin)).inflate(.035);
                 LevelRenderer.renderLineBox(matrices, lines, bounds, r, g, b, 1);
             }
-            if (tag.contains("Corner")) {
-                var box = new AABB(BlockPos.of(tag.getLong("Corner")).subtract(origin));
+            if (corner != null) {
+                var container = SubLevelContainer.getContainer(mc.level);
+                var box = new AABB(BlockPos.ZERO);
                 if (mc.hitResult instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK
-                        && container.inBounds(hit.getBlockPos()) && container.getPlot(new ChunkPos(hit.getBlockPos())) == plot)
+                        && container.inBounds(hit.getBlockPos())
+                        && container.getPlot(new ChunkPos(hit.getBlockPos())) == ship.getPlot())
                     box = box.minmax(new AABB(hit.getBlockPos().subtract(origin)));
                 LevelRenderer.renderLineBox(matrices, lines, box.inflate(.055), 1, 1, .8f, .95f);
             }

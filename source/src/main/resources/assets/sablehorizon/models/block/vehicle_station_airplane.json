@@ -1,0 +1,404 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "trim": "sablehorizon:block/pilot_controls",
+    "particle": "#trim"
+  },
+  "elements": [
+    {
+      "name": "sign_frame",
+      "from": [
+        5,
+        14.6,
+        7.18
+      ],
+      "to": [
+        15.65,
+        24.6,
+        8.82
+      ],
+      "faces": {
+        "up": {
+          "texture": "#trim",
+          "uv": [
+            9.5,
+            1.5,
+            10.5,
+            2.5
+          ]
+        },
+        "down": {
+          "texture": "#trim",
+          "uv": [
+            9.5,
+            1.5,
+            10.5,
+            2.5
+          ]
+        },
+        "north": {
+          "texture": "#trim",
+          "uv": [
+            9.5,
+            1.5,
+            10.5,
+            2.5
+          ]
+        },
+        "south": {
+          "texture": "#trim",
+          "uv": [
+            9.5,
+            1.5,
+            10.5,
+            2.5
+          ]
+        },
+        "west": {
+          "texture": "#trim",
+          "uv": [
+            9.5,
+            1.5,
+            10.5,
+            2.5
+          ]
+        },
+        "east": {
+          "texture": "#trim",
+          "uv": [
+            9.5,
+            1.5,
+            10.5,
+            2.5
+          ]
+        }
+      }
+    },
+    {
+      "name": "sign_field",
+      "from": [
+        5.35,
+        15,
+        7.05
+      ],
+      "to": [
+        15.3,
+        24.2,
+        8.95
+      ],
+      "faces": {
+        "north": {
+          "texture": "#trim",
+          "uv": [
+            0.0,
+            12.0,
+            4.0,
+            16.0
+          ],
+          "tintindex": 0
+        },
+        "south": {
+          "texture": "#trim",
+          "uv": [
+            0.0,
+            12.0,
+            4.0,
+            16.0
+          ],
+          "tintindex": 0
+        }
+      }
+    },
+    {
+      "name": "cap_stripe",
+      "from": [
+        5.36,
+        24.6,
+        7.32
+      ],
+      "to": [
+        15.25,
+        24.74,
+        8.68
+      ],
+      "faces": {
+        "up": {
+          "texture": "#trim",
+          "uv": [
+            0.0,
+            12.0,
+            4.0,
+            16.0
+          ],
+          "tintindex": 0
+        }
+      }
+    },
+    {
+      "name": "emblem",
+      "from": [
+        6,
+        15.34,
+        6.93
+      ],
+      "to": [
+        14.6,
+        23.74,
+        9.07
+      ],
+      "faces": {
+        "north": {
+          "texture": "#trim",
+          "uv": [
+            4.0,
+            12.0,
+            8.0,
+            16.0
+          ]
+        },
+        "south": {
+          "texture": "#trim",
+          "uv": [
+            4.0,
+            12.0,
+            8.0,
+            16.0
+          ]
+        }
+      }
+    },
+    {
+      "name": "sign_fastener",
+      "from": [
+        5.6,
+        15.22,
+        6.96
+      ],
+      "to": [
+        6.199999999999999,
+        15.82,
+        9.04
+      ],
+      "faces": {
+        "north": {
+          "texture": "#trim",
+          "uv": [
+            9.5,
+            1.5,
+            10.5,
+            2.5
+          ]
+        },
+        "south": {
+          "texture": "#trim",
+          "uv": [
+            9.5,
+            1.5,
+            10.5,
+            2.5
+          ]
+        }
+      }
+    },
+    {
+      "name": "sign_fastener",
+      "from": [
+        5.6,
+        23.38,
+        6.96
+      ],
+      "to": [
+        6.199999999999999,
+        23.98,
+        9.04
+      ],
+      "faces": {
+        "north": {
+          "texture": "#trim",
+          "uv": [
+            9.5,
+            1.5,
+            10.5,
+            2.5
+          ]
+        },
+        "south": {
+          "texture": "#trim",
+          "uv": [
+            9.5,
+            1.5,
+            10.5,
+            2.5
+          ]
+        }
+      }
+    },
+    {
+      "name": "sign_fastener",
+      "from": [
+        14.42,
+        15.22,
+        6.96
+      ],
+      "to": [
+        15.02,
+        15.82,
+        9.04
+      ],
+      "faces": {
+        "north": {
+          "texture": "#trim",
+          "uv": [
+            9.5,
+            1.5,
+            10.5,
+            2.5
+          ]
+        },
+        "south": {
+          "texture": "#trim",
+          "uv": [
+            9.5,
+            1.5,
+            10.5,
+            2.5
+          ]
+        }
+      }
+    },
+    {
+      "name": "sign_fastener",
+      "from": [
+        14.42,
+        23.38,
+        6.96
+      ],
+      "to": [
+        15.02,
+        23.98,
+        9.04
+      ],
+      "faces": {
+        "north": {
+          "texture": "#trim",
+          "uv": [
+            9.5,
+            1.5,
+            10.5,
+            2.5
+          ]
+        },
+        "south": {
+          "texture": "#trim",
+          "uv": [
+            9.5,
+            1.5,
+            10.5,
+            2.5
+          ]
+        }
+      }
+    },
+    {
+      "name": "lid_band",
+      "from": [
+        1.04,
+        12.05,
+        0.88
+      ],
+      "to": [
+        14.96,
+        12.96,
+        0.97
+      ],
+      "faces": {
+        "north": {
+          "texture": "#trim",
+          "uv": [
+            0.0,
+            12.0,
+            4.0,
+            16.0
+          ],
+          "tintindex": 0
+        }
+      }
+    },
+    {
+      "name": "lid_band",
+      "from": [
+        1.04,
+        12.05,
+        15.03
+      ],
+      "to": [
+        14.96,
+        12.96,
+        15.12
+      ],
+      "faces": {
+        "south": {
+          "texture": "#trim",
+          "uv": [
+            0.0,
+            12.0,
+            4.0,
+            16.0
+          ],
+          "tintindex": 0
+        }
+      }
+    },
+    {
+      "name": "lid_band",
+      "from": [
+        0.88,
+        12.05,
+        1.04
+      ],
+      "to": [
+        0.97,
+        12.96,
+        14.96
+      ],
+      "faces": {
+        "west": {
+          "texture": "#trim",
+          "uv": [
+            0.0,
+            12.0,
+            4.0,
+            16.0
+          ],
+          "tintindex": 0
+        }
+      }
+    },
+    {
+      "name": "lid_band",
+      "from": [
+        15.03,
+        12.05,
+        1.04
+      ],
+      "to": [
+        15.12,
+        12.96,
+        14.96
+      ],
+      "faces": {
+        "east": {
+          "texture": "#trim",
+          "uv": [
+            0.0,
+            12.0,
+            4.0,
+            16.0
+          ],
+          "tintindex": 0
+        }
+      }
+    }
+  ]
+}

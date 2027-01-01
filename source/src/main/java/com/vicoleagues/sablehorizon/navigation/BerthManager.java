@@ -13,7 +13,7 @@ public final class BerthManager {
             .comparingLong((NavigationData.Binding b)->b.queueSince).thenComparing(b->b.vehicle);
     private static boolean waiting(NavigationData.Binding b,UUID station){
         var stop=b.route.stops().get(b.next);
-        return b.queueSince!=Long.MAX_VALUE&&!b.paused&&!b.stopped()&&!b.headingBlocked
+        return b.airline==null&&b.queueSince!=Long.MAX_VALUE&&!b.paused&&!b.stopped()&&!b.headingBlocked
                 &&!stop.waypoint()&&station.equals(stop.station())&&b.berth==null;
     }
     public static int rank(NavigationData data,NavigationData.Binding b){
@@ -31,7 +31,7 @@ public final class BerthManager {
     public static void refresh(ServerLevel level,NavigationData data){
         var owners=new HashMap<UUID,UUID>();
         String dimension=level.dimension().location().toString();
-        var flights=data.bindings.values().stream().filter(b->b.dimension.equals(dimension))
+        var flights=data.bindings.values().stream().filter(b->b.airline==null && b.dimension.equals(dimension))
                 .sorted(Comparator.comparing(b->b.vehicle.toString())).toList();
         for(var b:flights){
             boolean unavailable=switch(b.status){

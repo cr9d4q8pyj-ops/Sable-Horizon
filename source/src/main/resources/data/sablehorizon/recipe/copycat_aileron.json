@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "redstone",
+  "ingredients": [
+    {
+      "item": "sablehorizon:aileron"
+    },
+    {
+      "item": "create:copycat_panel"
+    }
+  ],
+  "result": {
+    "id": "sablehorizon:copycat_aileron",
+    "count": 1
+  }
+}

@@ -40,6 +40,11 @@ public final class InformationalBlock extends BaseEntityBlock implements IWrench
     @Override public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level,BlockState state,BlockEntityType<T> type) {
         return level.isClientSide?null:createTickerHelper(type,CockpitContent.INFO_ENTITY.get(),(world,pos,current,entity)->entity.serverTick());
     }
+    @Override protected int getSignal(BlockState state,net.minecraft.world.level.BlockGetter level,BlockPos pos,Direction face){
+        return level instanceof ServerLevel server
+                && com.vicoleagues.sablehorizon.navigation.NavigationAccess.entity(server,pos) instanceof MachineInfoBlockEntity radar
+                && radar.departure(server,null,face)?15:0;
+    }
     @Override protected InteractionResult useWithoutItem(BlockState state,Level level,BlockPos pos,Player player,BlockHitResult hit) {
         if(!player.getMainHandItem().isEmpty())return InteractionResult.PASS;
         if(player instanceof ServerPlayer server) com.vicoleagues.sablehorizon.navigation.NavigationMenus.openBlock(server,pos,state.is(CockpitContent.RADAR.get()));

@@ -1,3 +1,5 @@
 {
-  "parent": "sablehorizon:block/vehicle_controller"
+  "parent": "sablehorizon:block/vehicle_controller",
+  "gui_light": "front",
+  "ambientocclusion": false
 }

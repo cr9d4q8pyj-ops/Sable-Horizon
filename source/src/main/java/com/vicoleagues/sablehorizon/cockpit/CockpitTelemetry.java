@@ -8,6 +8,12 @@ import net.minecraft.network.chat.Component;
 /** Small display snapshot; it carries no engine references or control authority. */
 public record CockpitTelemetry(String state, int detected, int controlled, int busy, int shortages, boolean markerReference) {
     public static final CockpitTelemetry INITIAL = new CockpitTelemetry("WAITING", 0, 0, 0, 0, false);
+    /** Display activity is derived only from the synchronized snapshot.
+     * A connected, spinning shaft alone does not mean the aircraft is applying thrust. */
+    public boolean working() {
+        return controlled>0 && ("CONTROLLED".equals(state) || "HOLDING".equals(state)
+                || "RAIL_FORWARD".equals(state) || "RAIL_REVERSE".equals(state));
+    }
     public void write(CompoundTag root) {
         var tag = new CompoundTag();
         tag.putString("State", state); tag.putInt("Detected", detected);
@@ -26,6 +32,11 @@ public record CockpitTelemetry(String state, int detected, int controlled, int b
     public boolean append(List<Component> tooltip) {
         GoggleTooltip.add(tooltip,Component.translatable("block.sablehorizon.blaze_cockpit").withStyle(ChatFormatting.GOLD));
         GoggleTooltip.add(tooltip,Component.translatable("sablehorizon.goggles.state", Component.translatable("sablehorizon.cockpit.state." + state)).withStyle(ChatFormatting.GRAY));
+        if (state.startsWith("RAIL_")) {
+            GoggleTooltip.add(tooltip,Component.translatable("sablehorizon.rail.goggles",controlled,detected)
+                    .withStyle(working()?ChatFormatting.AQUA:ChatFormatting.GRAY));
+            return true;
+        }
         GoggleTooltip.add(tooltip,Component.translatable("sablehorizon.goggles.detected", detected).withStyle(ChatFormatting.GRAY));
         GoggleTooltip.add(tooltip,Component.translatable("sablehorizon.goggles.controlled", controlled).withStyle(ChatFormatting.GRAY));
         GoggleTooltip.add(tooltip,Component.translatable("sablehorizon.goggles.busy", busy).withStyle(ChatFormatting.GRAY));

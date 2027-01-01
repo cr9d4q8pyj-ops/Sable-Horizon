@@ -21,6 +21,8 @@ public final class SableHorizon {
     public static final Logger LOG = LogUtils.getLogger();
     public SableHorizon(IEventBus modBus) {
         com.vicoleagues.sablehorizon.cockpit.CockpitContent.register(modBus);
+        com.vicoleagues.sablehorizon.crew.Crew.register(modBus);
+        com.vicoleagues.sablehorizon.airport.AircraftSeatReturn.register();
         com.vicoleagues.sablehorizon.navigation.NavigationMenus.register(modBus);
         com.vicoleagues.sablehorizon.compat.StationDisplaySources.register(modBus);
         modBus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(() -> {

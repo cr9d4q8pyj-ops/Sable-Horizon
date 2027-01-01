@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "ASW"
+  ],
+  "key": {
+    "W": {
+      "item": "sablehorizon:airfoil"
+    },
+    "A": {
+      "item": "create:andesite_alloy"
+    },
+    "S": {
+      "item": "create:shaft"
+    }
+  },
+  "result": {
+    "id": "sablehorizon:elevator",
+    "count": 1
+  }
+}

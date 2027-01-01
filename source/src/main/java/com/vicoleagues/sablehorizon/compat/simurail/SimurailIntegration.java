@@ -44,7 +44,38 @@ public final class SimurailIntegration implements RailIntegration.Hooks {
         final Map<UUID, Integer> motionFaults = new HashMap<>();
     }
 
+    @Override public boolean railway(ServerSubLevel body){return RailRadar.member(body);}
+    @Override public List<RailIntegration.FleetRow> traffic(ServerLevel level,boolean routes){return RailRadar.snapshot(level,routes);}
+    @Override public com.vicoleagues.sablehorizon.navigation.RailPlan planner(net.minecraft.server.level.ServerPlayer player,
+            net.minecraft.world.level.block.entity.BlockEntity desk,String selected) {
+        return RailPlanner.open(player,desk,selected);
+    }
+    @Override public RailIntegration.Train train(ServerSubLevel member) { return RailConsist.scan(member); }
+    @Override public com.vicoleagues.sablehorizon.compat.RailControl controller() { return new RailDrive(); }
+    @Override public void board(net.minecraft.server.level.ServerPlayer player,net.minecraft.world.level.block.entity.BlockEntity desk,net.minecraft.nbt.CompoundTag out) {
+        RailDispatch.board(player,desk,out);
+    }
+    @Override public void order(net.minecraft.server.level.ServerPlayer player,net.minecraft.world.level.block.entity.BlockEntity desk,
+                                 int order,String text,int row,net.minecraft.nbt.CompoundTag shown) {
+        RailDispatch.order(player,desk,order,text,row,shown);
+    }
     public void register() { TrackSegments.addSegmentFinder(this::find, 10000); }
+
+    @Override public boolean platformBlocked(ServerLevel level, BlockPos track, net.minecraft.core.Direction direction) {
+        return RailBlocks.occupied(level, track, direction, 2, null);
+    }
+
+    @Override public boolean onTrack(ServerSubLevel sub) {
+        boolean found=false;
+        for (var actor:sub.getPlot().getBlockEntityActors()) if (actor instanceof PhysicsBogeyBlockEntity bogey) {
+            for (boolean front:new boolean[]{true,false}) {
+                var axle=bogey.getAxle(front);
+                if (axle==null || !axle.hasTrack() || axle.getTrackGraph()==null) return false;
+            }
+            found=true;
+        }
+        return found;
+    }
 
     @Override public void anchor(Set<ServerSubLevel> group) {
         Train train = new Train();
@@ -181,6 +212,6 @@ public final class SimurailIntegration implements RailIntegration.Hooks {
         active.removeIf(train -> train.ids.stream().anyMatch(ids::contains));
         if (active.isEmpty()) trains.remove(level);
     }
-    @Override public void clear(Object level) { trains.remove(level); }
-    @Override public void clearAll() { trains.clear(); }
+    @Override public void clear(Object level) { RailBlocks.clear(level); RailDispatch.clear(level); trains.remove(level); }
+    @Override public void clearAll() { RailBlocks.clearAll(); RailDispatch.clearAll(); trains.clear(); }
 }

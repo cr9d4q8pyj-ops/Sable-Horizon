@@ -1,6 +1,7 @@
 package com.vicoleagues.sablehorizon.compat.flight;
 
 import ace.flight.api.IFCCThruster;
+import com.vicoleagues.sablehorizon.aero.AirplaneDrive;
 import org.joml.Vector3d;
 import com.vicoleagues.sablehorizon.navigation.ThrustAllocator;
 import com.vicoleagues.sablehorizon.navigation.DescentWarning;
@@ -36,6 +37,25 @@ import net.minecraft.world.level.block.state.BlockState;
 public final class FlightCockpit extends FlightControlComputerBlockEntity implements CockpitControl, WrenchContributor {
     private final com.vicoleagues.sablehorizon.cockpit.CockpitTuning tuning = new com.vicoleagues.sablehorizon.cockpit.CockpitTuning();
     @Override public com.vicoleagues.sablehorizon.cockpit.CockpitTuning tuning() { return tuning; }
+    private final AirplaneDrive airplane=new AirplaneDrive();
+    public AirplaneDrive airplane(){return airplane;}
+    private PlaneFlightEngines planeEngines;
+    /** Present only on Aeronautics actors with the verified point-force guard. */
+    public interface DrivenPropeller {}
+
+    public boolean accountsForPropeller(ServerSubLevel body, BlockEntity engine) {
+        return !isRemoved() && tuning.airplane() && planeEngines!=null && planeEngines.contains(body, engine);
+    }
+    @Override public void collectAirplaneEngines(ServerSubLevel body,boolean throttle){
+        if(!CockpitContent.supportsLimitedAllocation())return;
+        if(planeEngines==null)planeEngines=new PlaneFlightEngines();
+        planeEngines.step(this,body,airplane,throttle);
+    }
+    private void releasePlaneEngines(){
+        if(planeEngines==null)return;
+        planeEngines.release();
+        planeEngines=null;
+    }
     private final List<Engine> detected = new ArrayList<>();
     private final List<Engine> claimed = new ArrayList<>();
     private int motionWarning;
@@ -78,6 +98,7 @@ public final class FlightCockpit extends FlightControlComputerBlockEntity implem
 
     @Override public void sable$tick(ServerSubLevel sub) { cockpitTick(); }
     @Override public void cockpitTick() {
+        if (!tuning.airship()) return;
         if (!(level instanceof ServerLevel) || sampled == level.getGameTime()) return;
         boolean continuous = sampled == level.getGameTime() - 1;
         sampled = level.getGameTime();
@@ -190,10 +211,11 @@ public final class FlightCockpit extends FlightControlComputerBlockEntity implem
         }
         detected.clear(); detected.addAll(next);
         // A saved link never authorizes restoring a live command after restart.
-        if (!working) for (Engine engine : detected) if (engine.ownedBy(worldPosition)) engine.release();
+        if (tuning.airship() && !working) for (Engine engine : detected) if (engine.ownedBy(worldPosition)) engine.release();
     }
 
     @Override public void requestWrench(double[] force, double[] torque) {
+        tuning.mode().requireAirship();
         if (!(level instanceof ServerLevel server) || !server.getServer().isSameThread()) throw new IllegalStateException("只能在服务器线程控制");
         validate(force); validate(torque);
         scan();
@@ -234,6 +256,7 @@ public final class FlightCockpit extends FlightControlComputerBlockEntity implem
     }
     @Override public boolean isEngine(BlockEntity entity) {
         if (entity instanceof SmartVectorThrusterBlockEntity smart) return !smart.isClusterMember();
+        if(entity instanceof com.vicoleagues.sablehorizon.cockpit.ShaftThruster.Motor m && !m.primary())return false;
         return entity instanceof IFCCThruster;
     }
     @Override public BlockEntity engineAt(ServerLevel level, BlockPos pos) {
@@ -343,7 +366,26 @@ public final class FlightCockpit extends FlightControlComputerBlockEntity implem
         return true;
     }
 
+    /** An owned shaft consumes the current FC allocation in the computer's
+     * substep. The order of Sable's block-entity callbacks depends on the plot. */
+    public interface DrivenShaft {
+        void applyAllocation(BlockPos computer,ServerSubLevel body,RigidBodyHandle handle,double step);
+    }
     @Override public void sable$physicsTick(ServerSubLevel sub, RigidBodyHandle handle, double step) {
+        if(isRemoved())return;
+        if(tuning.airplane()){
+            var before=airplane.telemetry();
+            try {
+                if(!airplane.step(this,sub,handle,step))releasePlaneEngines();
+                if(airplane.surfaces().changed() || !before.equals(airplane.telemetry()))syncTelemetry();
+            }catch(RuntimeException failure){
+                stopCockpit();
+                SableHorizon.LOG.warn("Airplane propulsion stopped at {}",worldPosition,failure);
+            }
+            return;
+        }
+        releasePlaneEngines();
+        if (!tuning.airship()) return;
         cockpitTick();
         if(navigation!=null&&pilotSession==null&&!holding&&!com.vicoleagues.sablehorizon.navigation.NavigationData.get(sub.getLevel()).eligible(sub.getLevel(),sub.getUniqueId())) { stopCockpit();return; }
         if (!working) return; // Detection alone must not write engine commands.
@@ -358,6 +400,11 @@ public final class FlightCockpit extends FlightControlComputerBlockEntity implem
             if(allocateLimited(sub,handle,step))return;
             limitedResult=null;
             super.sable$physicsTick(sub, handle, step);
+            if (working && !workDryRun) {
+                for (var engine : claimed)
+                    if (engine.entity instanceof DrivenShaft shaft && !engine.entity.isRemoved())
+                        shaft.applyAllocation(worldPosition,sub,handle,step);
+            }
         }
         catch (RuntimeException failure) {
             stopCockpit(); state = "CONTROL_ERROR"; syncTelemetry();
@@ -366,6 +413,7 @@ public final class FlightCockpit extends FlightControlComputerBlockEntity implem
     }
 
     @Override public void contributeWrench(Object body, RigidBodyHandle handle, double step, double[] force, double[] torque) {
+        if (!tuning.airship()) return;
         if(navigation!=null&&body instanceof ServerSubLevel sub) {
             var result=getLastResult();
             navigation.compute(sub,this,handle,step,force,torque,brake,holding,result==null?null:
@@ -375,13 +423,15 @@ public final class FlightCockpit extends FlightControlComputerBlockEntity implem
         System.arraycopy(requestedForce, 0, force, 0, 3);
         System.arraycopy(requestedTorque, 0, torque, 0, 3);
     }
-    @Override public boolean isContributing() { return working && !claimed.isEmpty() && level != null && level.getGameTime() < deadline; }
+    @Override public boolean isContributing() { return tuning.airship() && working && !claimed.isEmpty() && level != null && level.getGameTime() < deadline; }
     @Override public void setLinkedComputer(BlockPos self, BlockPos computer) {}
     @Override public void clearLinkedComputer() {}
     @Override public boolean isLinkedTo(BlockPos computer) { return worldPosition.equals(computer); }
     @Override public BlockPos getLinkedComputerPos() { return worldPosition; }
 
     @Override public void stopCockpit() {
+        airplane.reset();
+        releasePlaneEngines();
         brake.reset();
         limitedResult=null;
         thrustFeedback.clear();
@@ -409,8 +459,9 @@ public final class FlightCockpit extends FlightControlComputerBlockEntity implem
     }
     public int detectedCount() { return detected.size(); }
     public int claimedCount() { return claimed.size(); }
-    @Override public boolean animationWorking() { return (telemetry().state().equals("CONTROLLED") || telemetry().state().equals("HOLDING")) && telemetry().controlled()>0; }
-    @Override public boolean supportsNavigation() { return true; }
+    @Override public boolean animationWorking() { return telemetry().working(); }
+    @Override public boolean piloted(){return pilotSession!=null || airplane.piloted();}
+    public boolean supportsNavigation() { return tuning.airship(); }
     @Override public void configureNavigation(double speed,double acceleration){
         com.vicoleagues.sablehorizon.navigation.FlightLimits.check(speed,acceleration);
         navigationSpeed=speed;navigationAcceleration=acceleration;
@@ -424,10 +475,11 @@ public final class FlightCockpit extends FlightControlComputerBlockEntity implem
         if(navigation!=null)navigation.pid(settings);
     }
     @Override public boolean canPilot(java.util.UUID session) {
-        return pilotSession == null || pilotSession.equals(session);
+        return tuning.airplane() ? airplane.available(this,session) : tuning.airship() && (pilotSession == null || pilotSession.equals(session));
     }
     @Override public void pilot(java.util.UUID session, int keys, Direction forward) {
         if (!canPilot(session)) throw new IllegalStateException("sablehorizon.controller.occupied");
+        if(tuning.airplane()){airplane.input(this,session,keys,forward);return;}
         com.vicoleagues.sablehorizon.control.PilotInput.validateMask(keys);
         var sub = parent();
         if (sub == null) throw new IllegalStateException("sablehorizon.controller.assemble");
@@ -445,6 +497,7 @@ public final class FlightCockpit extends FlightControlComputerBlockEntity implem
         setChanged();
     }
     @Override public void stopPilot(java.util.UUID session) {
+        if(tuning.airplane()){airplane.release(session);return;}
         if (!session.equals(pilotSession)) return;
         var sub = parent();
         if (sub == null || !working || navigation == null) {
@@ -484,6 +537,8 @@ public final class FlightCockpit extends FlightControlComputerBlockEntity implem
     }
     public CockpitTelemetry telemetry() {
         if (!(level instanceof ServerLevel)) return clientTelemetry;
+        if(tuning.railway())return tuning.rail().telemetry();
+        if(tuning.airplane())return airplane.telemetry();
         return new CockpitTelemetry(state, detected.size(), claimed.size(),
                 (int) detected.stream().filter(e -> e.busy() && !e.ownedBy(worldPosition)).count(),
                 thrustFeedback.visible(), markerReference);
@@ -491,6 +546,7 @@ public final class FlightCockpit extends FlightControlComputerBlockEntity implem
     private void syncTelemetry() { if (level instanceof ServerLevel && !isRemoved()) sendData(); }
     @Override public boolean addToGoggleTooltip(List<Component> tooltip, boolean sneaking) {
         boolean shown = telemetry().append(tooltip);
+        if(tuning.railway())return shown;
         if (descentWarning != DescentWarning.State.NONE) {
             tooltip.add((descentWarning == DescentWarning.State.NEAR
                     ? Component.translatable("sablehorizon.goggles.descent_near")
@@ -506,11 +562,17 @@ public final class FlightCockpit extends FlightControlComputerBlockEntity implem
         return shown;
     }
     @Override public String cockpitStatus() {
+        if (tuning.railway()) {
+            var info = telemetry();
+            return "Horizon "+info.state()+" "+info.controlled()+"/"+info.detected();
+        }
         return "烈焰人驾驶室：" + state + "；检测到推进器=" + detected.size() + "；已接管=" + claimed.size()
                 + "；占用=" + detected.stream().filter(e -> e.busy() && !e.ownedBy(worldPosition)).count();
     }
     @Override protected void read(CompoundTag tag, HolderLookup.Provider registries, boolean client) {
         super.read(tag, registries, client);
+        if(client)airplane.surfaces().read(tag,level==null?0:level.getGameTime());
+        else {airplane.reset();releasePlaneEngines();}
         tuning.load(tag);
         if (client) {
             int code = tag.getInt("HorizonDescent");
@@ -523,7 +585,7 @@ public final class FlightCockpit extends FlightControlComputerBlockEntity implem
         working = false; linkedThrusters.clear(); clearControllers();
         state = "WAITING"; scanned = Long.MIN_VALUE;
         pilotSession=null;holding=false;navigation=null;claimed.clear();restoreStandby=false;holdTarget=null;holdOrientation=null;
-        if (tag.contains("Standby", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+        if (tuning.airship() && tag.contains("Standby", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
             var saved=tag.getCompound("Standby");
             var point=new org.joml.Vector3d(saved.getDouble("X"),saved.getDouble("Y"),saved.getDouble("Z"));
             var orientation=new org.joml.Quaterniond(saved.getDouble("QX"),saved.getDouble("QY"),saved.getDouble("QZ"),saved.getDouble("QW"));
@@ -534,7 +596,8 @@ public final class FlightCockpit extends FlightControlComputerBlockEntity implem
     }
     @Override protected void write(CompoundTag tag, HolderLookup.Provider registries, boolean client) {
         super.write(tag, registries, client);
-        tuning.save(tag);
+        if (client) tuning.mode().save(tag);
+        else tuning.save(tag);
         if (!client) {
             tag.remove("Standby");
             var point=holdTarget;
@@ -553,6 +616,7 @@ public final class FlightCockpit extends FlightControlComputerBlockEntity implem
             tag.putInt("HorizonDescent", descentWarning.ordinal());
             tag.putInt("HorizonMotionWarning", motionWarning);
             telemetry().write(tag);
+            airplane.surfaces().write(tag);
         }
     }
     @Override public void remove() { stopCockpit(); super.remove(); }

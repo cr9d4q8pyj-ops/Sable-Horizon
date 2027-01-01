@@ -11,8 +11,13 @@
     "ShipRespawnMixin",
     "SmallPropellerMixin",
     "AttachableBoxMixin",
+    "RailAxleMixin",
     "BogeyConnectionMixin",
-    "PropellerAirflowMixin"
+    "PropellerAirflowMixin",
+    "PlanePropellerMixin"
+  ],
+  "client": [
+    "PilotEscapeMixin"
   ],
   "injectors": {
     "defaultRequire": 1

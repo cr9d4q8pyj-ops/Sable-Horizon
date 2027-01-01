@@ -6,6 +6,15 @@
     "sablehorizon:vehicle_station",
     "sablehorizon:look_here",
     "sablehorizon:vehicle_controller",
-    "sablehorizon:shaft_thruster"
+    "sablehorizon:shaft_thruster",
+    "sablehorizon:airfoil",
+    "sablehorizon:aileron",
+    "sablehorizon:elevator",
+    "sablehorizon:rudder",
+    "sablehorizon:landing_gear",
+    "sablehorizon:copycat_airfoil",
+    "sablehorizon:copycat_aileron",
+    "sablehorizon:copycat_elevator",
+    "sablehorizon:copycat_rudder"
   ]
 }

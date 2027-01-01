@@ -53,7 +53,15 @@ public final class VehicleStationBlock extends BaseEntityBlock implements IWrenc
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
     @Override protected boolean isSignalSource(BlockState state){return true;}
-    @Override protected int getSignal(BlockState state,BlockGetter level,BlockPos pos,Direction direction){return direction==Direction.UP?0:state.getValue(POWERED)?15:0;}
+    @Override protected int getSignal(BlockState state,BlockGetter level,BlockPos pos,Direction direction) {
+        if (direction==Direction.UP || !state.getValue(POWERED)) return 0;
+        // The saved POWERED block state may be read before the first tick after reload.
+        if (level instanceof ServerLevel server) {
+            if (!(NavigationAccess.entity(server, pos) instanceof MachineInfoBlockEntity info)) return 0;
+            if (info.transportMode()==com.vicoleagues.sablehorizon.navigation.TransportMode.RAIL && !info.railSignal()) return 0;
+        }
+        return 15;
+    }
     public static void power(ServerLevel level,BlockPos pos,boolean powered) {
         var chunk=level.getChunkSource().getChunkNow(pos.getX()>>4,pos.getZ()>>4);
         if(chunk==null)return;

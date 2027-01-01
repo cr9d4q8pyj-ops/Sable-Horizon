@@ -56,7 +56,7 @@ public final class HoverGuidance {
     }
     private final Quaterniond attitude=new Quaterniond();
     private double maxSpeed=FlightLimits.DEFAULT_SPEED,maxAcceleration=FlightLimits.DEFAULT_ACCELERATION;
-    public void limits(double speed,double acceleration){FlightLimits.check(speed,acceleration);maxSpeed=speed;maxAcceleration=acceleration;verticalTrim=Math.clamp(verticalTrim,-maxAcceleration,maxAcceleration);}
+    public void limits(double speed,double acceleration){FlightLimits.check(speed,acceleration);if(speed<=0)throw new IllegalArgumentException("实际制导速度必须为正数");maxSpeed=speed;maxAcceleration=acceleration;verticalTrim=Math.clamp(verticalTrim,-maxAcceleration,maxAcceleration);}
     public void pid(NavigationPidSettings settings){
         java.util.Objects.requireNonNull(settings);
         if(!pid.equals(settings)){pid=settings;resetPosition();stabilization.reset();}
